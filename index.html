@@ -46,6 +46,10 @@
   .br{background:linear-gradient(100deg,rgba(255,99,85,.48),rgba(255,99,85,.18) 65%,rgba(255,255,255,.08))}
   .big .ic.igreen{background:linear-gradient(135deg,#2fc9b8,#3ddc84)}.big .ic.iyellow{background:linear-gradient(135deg,#f0a528,#ffc04d)}.big .ic.ired{background:linear-gradient(135deg,#e5564a,#ff7a6b)}
   .dirc{display:flex;align-items:center;gap:14px;border-radius:24px;padding:10px 16px 10px 8px;margin-bottom:10px}
+  .air{display:flex;gap:14px;border-radius:22px;padding:11px 16px;margin-bottom:10px}
+  .air>div{flex:1;min-width:0}
+  .air small{display:block;font-size:12px;color:var(--soft);margin-bottom:2px}
+  .air b{font-size:16px;font-weight:600}
   .dirc .tx{font-size:13px;color:var(--soft);line-height:1.6;min-width:0}
   .dirc .tx b{color:#fff;font-size:15px;display:block}
   .hours{display:flex;gap:2px;padding:6px;border-radius:24px;overflow-x:auto;position:relative}
@@ -117,6 +121,10 @@
   .row,.loc,.seg button,.hours button{transition:transform .15s ease,background .3s ease,border-color .3s ease}
   .row:active,.loc:active,.seg button:active,.hours button:active{transform:scale(.96)}
   #arr{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-origin:60px 60px}
+  .pulse{position:relative}
+  .pulse::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:rgba(255,50,40,.34);box-shadow:inset 0 0 0 2px rgba(255,125,115,.95),inset 0 0 28px rgba(255,60,50,.6);animation:pulse3 .66s ease-in-out var(--pd,.55s) 3}
+  @keyframes pulse3{0%,100%{opacity:0}45%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.pulse::after{animation:none!important}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sab));z-index:2;display:flex;gap:4px;padding:6px;border-radius:28px}
   .nav button{background:none;border:none;color:#fff;font-size:12px;padding:8px 26px;border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
@@ -166,7 +174,7 @@ var FAV=LS.get('pv.fav',DEF_FAV.slice());if(!Array.isArray(FAV))FAV=DEF_FAV.slic
 var PROFILES={pilot:{yb:20,rb:25,yg:18,rg:24,ys:10,rs:15},incep:{yb:12,rb:18,yg:7,rg:10,ys:6,rs:10}};
 var profile=LS.get('pv.profile','pilot');if(!PROFILES[profile])profile='pilot';
 var SITES=[],byId={},WX={spd:14,gust:17,dir:330},featured=208,sel=0,day=0,view='home';
-var WXD=LS.get('pv.wx',{}),DEMO=false,netErr='',loading=false,pendSel=false;
+var WXD=LS.get('pv.wx2',{}),DEMO=false,netErr='',loading=false,pendSel=false,noExtra=false;
 var WEB=/\.github\.io$/.test(location.hostname),LIVE_ONLY=WEB||location.hostname==='localhost';
 if(!WXD||typeof WXD!=='object')WXD={};
 var API='https://api.open-meteo.com/v1/forecast';
@@ -199,7 +207,9 @@ function dirClass(w,o){var a=arcs(o);if(a==null)return 'none';if(a==='all')retur
 function verdict(site,wx){
   var P=PROFILES[profile],b=wx.spd,g=wx.gust,sp=Math.max(0,g-b),dc=dirClass(wx.dir,site.orient),rain=wx.rain||0,code=wx.code||0;
   var lvl='green',txt='condiții în parametri',why='ok',o={green:0,yellow:1,red:2};
-  function w(nl,nt,ny){if(o[nl]>o[lvl]){lvl=nl;txt=nt;why=ny;}}
+  var bad={};
+  function w(nl,nt,ny,key){if(nl==='red')bad[key||ny]=1;if(o[nl]>o[lvl]){lvl=nl;txt=nt;why=ny;}}
+  if(wx.cape!=null&&wx.cape>=CAPE_HI)w('yellow','risc de averse și furtuni în zonă','storm');
   if(rain>=0.1&&rain<0.5)w('yellow','posibil ploaie','rain');
   if(code===45||code===48)w('yellow','posibil ceață','fog');
   if(dc==='margin')w('yellow','vânt cam din lateral','dir');
@@ -207,14 +217,16 @@ function verdict(site,wx){
   if(b>P.yb)w('yellow','vânt aproape de limită','wind');
   if(g>P.yg)w('yellow','rafale cam mari','wind');
   if(sp>P.ys)w('yellow','rafale neregulate','wind');
-  if(code>=95)w('red','furtună','rain');
+  if(code>=95)w('red','furtună','rain','storm');
   if(rain>=0.5)w('red','ploaie','rain');
   if(dc==='out')w('red','vânt lateral sau din spate','dir');
   if(b>P.rb)w('red','vânt prea tare','wind');
   if(g>P.rg)w('red','rafale prea mari','wind');
   if(sp>P.rs)w('red','rafale neregulate, turbulent','wind');
-  return {lvl:lvl,txt:txt,dc:dc,why:why};
+  return {lvl:lvl,txt:txt,dc:dc,why:why,bad:bad};
 }
+var CAPE_LO=300,CAPE_HI=1000; // J/kg: sub LO aer stabil, peste HI risc de furtuni (valori de pornire, de confirmat)
+function instab(c){return c==null?'—':c<CAPE_LO?'aer stabil':c<CAPE_HI?'ceva instabilitate':'risc de furtuni în zonă';}
 var COL={green:'var(--green)',yellow:'var(--amber)',red:'var(--red)',night:'rgba(255,255,255,.4)',none:'rgba(255,255,255,.4)'};
 var LVW={green:'se zboară',yellow:'la limită',red:'nu se zboară',night:'noapte',none:'fără date'};
 var TW=['','slabă','medie','bună'],TN={'slabă':1,'medie':2,'bună':3};
@@ -224,16 +236,16 @@ function therm(h){return (h>=12&&h<=16)?'bună':(h>=10&&h<=18)?'medie':'slabă';
 /* ---------- date de exemplu (doar în previzualizare, când vremea nu se poate descărca) ---------- */
 var FC=[null,{b:11,a:4,x:4,dir:325,dr:1.5,t:3},{b:13,a:8,x:4,dir:285,dr:0,t:2},{b:9,a:3,x:3,dir:15,dr:1,t:3},{b:12,a:5,x:5,dir:300,dr:3,t:2},{b:26,a:8,x:12,dir:270,dr:0,t:1},{b:10,a:4,x:4,dir:345,dr:1,t:3}];
 function demoNow(){
-  var now=new Date().getHours(),out=[{lab:'acum',spd:WX.spd,gust:WX.gust,dir:WX.dir,rain:0,code:0,therm:therm(now)}];
+  var now=new Date().getHours(),out=[{lab:'acum',spd:WX.spd,gust:WX.gust,dir:WX.dir,rain:0,code:0,tc:6,cape:80,therm:therm(now)}];
   var ds=[1,3,2,-1,-3],dd=[8,16,24,30,36],extra=Math.max(0,WX.gust-WX.spd);
   for(var k=0;k<5;k++){var h=(now+k+1)%24,spd=Math.max(0,WX.spd+ds[k]);
-    out.push({lab:p2(h)+':00',spd:spd,gust:spd+extra+(k%2),dir:(WX.dir+dd[k])%360,rain:0,code:0,therm:therm(h)});}
+    out.push({lab:p2(h)+':00',spd:spd,gust:spd+extra+(k%2),dir:(WX.dir+dd[k])%360,rain:0,code:0,tc:6-k,cape:80,therm:therm(h)});}
   return out;
 }
 function demoDay(d){
   var f=FC[d],out=[];
   for(var h=9;h<=18;h++){var k=h-9,spd=Math.round(f.b+f.a*Math.sin(k/9*Math.PI));
-    out.push({lab:p2(h)+':00',spd:spd,gust:spd+f.x+(k%2),dir:Math.round((f.dir+f.dr*k+360)%360),rain:0,code:0,therm:TW[Math.min(TN[therm(h)],f.t)]});}
+    out.push({lab:p2(h)+':00',spd:spd,gust:spd+f.x+(k%2),dir:Math.round((f.dir+f.dr*k+360)%360),rain:0,code:0,tc:Math.round(2+5*Math.sin(k/9*Math.PI)),cape:d===5?1250:f.t*90,therm:TW[Math.min(TN[therm(h)],f.t)]});}
   return out;
 }
 
@@ -247,14 +259,15 @@ function pack(o){
     var g=H.wind_gusts_10m&&H.wind_gusts_10m[i]!=null?H.wind_gusts_10m[i]:spd;
     var rain=(H.precipitation&&H.precipitation[i])||0,rad=H.shortwave_radiation?H.shortwave_radiation[i]:null;
     var th=rad==null?TN[therm(h)]:rain>=0.1?1:rad>=450?3:rad>=220?2:1;
-    (days[ds]=days[ds]||[]).push({h:h,spd:Math.round(spd),gust:Math.max(Math.round(g),Math.round(spd)),dir:Math.round((H.wind_direction_10m&&H.wind_direction_10m[i])||0),rain:Math.round(rain*10)/10,code:(H.weather_code&&H.weather_code[i])||0,th:th});
+    (days[ds]=days[ds]||[]).push({h:h,spd:Math.round(spd),gust:Math.max(Math.round(g),Math.round(spd)),dir:Math.round((H.wind_direction_10m&&H.wind_direction_10m[i])||0),rain:Math.round(rain*10)/10,code:(H.weather_code&&H.weather_code[i])||0,th:th,
+      tc:H.temperature_2m&&H.temperature_2m[i]!=null?Math.round(H.temperature_2m[i]):null,cape:H.cape&&H.cape[i]!=null?Math.round(H.cape[i]):null});
   }
   return {t:Date.now(),off:o.utc_offset_seconds||0,days:days};
 }
 function saveCache(){
   var keep={},ids=Object.keys(WXD).sort(function(a,b){return WXD[b].t-WXD[a].t;}),extra=0;
   ids.forEach(function(id){var fav=FAV.indexOf(+id)>-1||+id===featured;if(fav||extra++<12)keep[id]=WXD[id];});
-  WXD=keep;LS.set('pv.wx',WXD);
+  WXD=keep;LS.set('pv.wx2',WXD);
 }
 function refresh(ids,force){
   if(DEMO||loading)return;
@@ -262,13 +275,17 @@ function refresh(ids,force){
   ids=(ids||[]).filter(function(id){if(seen[id]||!byId[id])return false;seen[id]=1;var W=WXD[id];return force||!W||Date.now()-W.t>30*60000;}).slice(0,40);
   if(!ids.length)return;
   loading=true;status();
-  var url=API+'?latitude='+ids.map(function(id){return byId[id].lat;}).join(',')+'&longitude='+ids.map(function(id){return byId[id].lng;}).join(',')+
-    '&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,weather_code,is_day,shortwave_radiation&forecast_days=7&timezone=auto&wind_speed_unit=kmh';
-  fetch(url).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&j.error))throw new Error((j&&j.reason)||('HTTP '+r.status));return j;});})
+  var BASE='wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,weather_code,is_day,shortwave_radiation';
+  function get(vars){
+    var url=API+'?latitude='+ids.map(function(id){return byId[id].lat;}).join(',')+'&longitude='+ids.map(function(id){return byId[id].lng;}).join(',')+
+      '&hourly='+vars+'&forecast_days=7&timezone=auto&wind_speed_unit=kmh';
+    return fetch(url).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&j.error)){var e=new Error((j&&j.reason)||('HTTP '+r.status));e.api=true;throw e;}return j;});});
+  }
+  (noExtra?get(BASE):get(BASE+',temperature_2m,cape').catch(function(e){if(!e.api)throw e;noExtra=true;return get(BASE);}))
   .then(function(j){var arr=Array.isArray(j)?j:[j];arr.forEach(function(o,i){if(ids[i]!=null&&o&&o.hourly)WXD[ids[i]]=pack(o);});netErr='';saveCache();})
   .catch(function(e){netErr=String((e&&e.message)||e||'eroare');
     if(!Object.keys(WXD).length&&!LIVE_ONLY){DEMO=true;}})
-  .then(function(){loading=false;uiMode();if(pendSel&&view==='site'){pendSel=false;openDay(day);}render();search();status();});
+  .then(function(){loading=false;uiMode();var first=pendSel&&view==='site';if(first){pendSel=false;openDay(day);}render(first?'page':undefined);search();status();});
 }
 function siteOff(s){var W=s&&WXD[s.id];return (W&&!DEMO)?W.off:-new Date().getTimezoneOffset()*60;}
 function nowAt(off){return new Date(Date.now()+off*1000);}
@@ -279,7 +296,7 @@ function dayHours(s,d){
   var a=W.days[dayDate(d,W.off).toISOString().slice(0,10)];if(!a)return null;
   var nh=nowAt(W.off).getUTCHours();
   return a.filter(function(x){return d||x.h>=nh;}).map(function(x,i){
-    return {lab:(!d&&i===0&&x.h===nh)?'acum':p2(x.h)+':00',spd:x.spd,gust:x.gust,dir:x.dir,rain:x.rain,code:x.code,therm:TW[x.th]};});
+    return {lab:(!d&&i===0&&x.h===nh)?'acum':p2(x.h)+':00',spd:x.spd,gust:x.gust,dir:x.dir,rain:x.rain,code:x.code,tc:x.tc,cape:x.cape,therm:TW[x.th]};});
 }
 function daySum(s,d){
   var hrs=dayHours(s,d);
@@ -339,7 +356,7 @@ function shortName(s){return s.name.split(' / ')[0];}
 function show(){var h=view==='home';document.body.classList.toggle('site',!h);$('hd').style.display=h?'':'none';$('top').style.display=h?'none':'flex';$('main').style.display=h?'none':'';$('homeBox').style.display=h?'':'none';document.querySelector('.hero').style.height=h?'38vh':'24vh';}
 function uiMode(){$('testBox').style.display=DEMO?'':'none';
   $('note').innerHTML=DEMO?'Previzualizare: aici vremea nu se poate descărca, așa că vântul de „acum" îl pui tu din „Vânt de test", iar orele și zilele următoare sunt exemplu. În aplicația instalată vin automat din Open-Meteo. Decizia de a decola e a pilotului.'
-    :'Prognoză: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), vânt la 10 m deasupra solului. Rampe: paraglidingspots.com, de confirmat cu clubul. Termica e o estimare după soare. Aplicația ajută la planificare; decizia de a decola e a pilotului.';}
+    :'Prognoză: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), vânt la 10 m deasupra solului. Rampe: paraglidingspots.com, de confirmat cu clubul. Termica e o estimare după soare, iar instabilitatea e pe zonă, nu pe rampă. Aplicația ajută la planificare; decizia de a decola e a pilotului.';}
 function status(){
   var el=$('status');if(DEMO){el.innerHTML='';return;}
   if(loading){el.textContent='Se actualizează prognoza…';return;}
@@ -400,24 +417,29 @@ function render(mode){
   var IW='<span class="ico" style="background:rgba(47,201,184,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/></svg></span>';
   var IT='<span class="ico" style="background:rgba(255,150,70,.4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M7 14c-2-3 2-4 0-8M12 14c-2-3 2-4 0-8M17 14c-2-3 2-4 0-8M4 19h16"/></svg></span>';
   var tnote=DEMO?'estimare, exemplu':'estimare după soare';
+  var act=mode==='page'||mode==='hour',bad=(act&&v.lvl==='red')?(S.lv[ix].bad||{}):{};
+  var pW=bad.wind?' pulse':'',pR=(bad.rain||(bad.storm&&wx.cape==null&&wx.tc==null))?' pulse':'',pD=bad.dir?' pulse':'',pS=bad.storm?' pulse':'',pB=(act&&v.lvl==='red')?' pulse':'';
   var h='<h1>Condiții de zbor</h1><p class="sub">'+sub+'</p>'+strip;
   if(tier===0)h+='<div class="duo">'+
-      '<div class="tile g"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
+      '<div class="tile g'+pW+'"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
         '<b>'+wx.spd+'<i> km/h</i></b>'+spark(spds,'#4fe3d2',sel)+'<div class="ft">rafale '+wx.gust+' km/h</div></div>'+
-      '<div class="tile g"><div class="top">'+IT+'<span>Termică</span></div>'+
+      '<div class="tile g'+pR+'"><div class="top">'+IT+'<span>Termică</span></div>'+
         '<b>'+wx.therm+'</b>'+spark(tnum,'#ffa04d',sel)+'<div class="ft">'+(wx.rain>=0.1?'ploaie '+wx.rain+' mm/h':tnote)+'</div></div>'+
     '</div>';
   if(tier===1)h+='<div class="duo">'+
-      '<div class="tile g"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
+      '<div class="tile g'+pW+'"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
         '<b class="rng">'+(mn===mx?mn:mn+'–'+mx)+'<i> km/h</i></b>'+spark(spds,'#4fe3d2',ix)+'<div class="ft">rafale până la '+mg+' km/h</div></div>'+
-      '<div class="tile g"><div class="top">'+IT+'<span>Termică</span></div>'+
+      '<div class="tile g'+pR+'"><div class="top">'+IT+'<span>Termică</span></div>'+
         '<b class="rng">'+TW[Math.max.apply(null,tnum)]+'</b>'+spark(tnum,'#ffa04d',ix)+'<div class="ft">'+(mr>=0.5?'ploaie în unele ore':'cel mai bun moment')+'</div></div>'+
     '</div>';
   if(tier===2){word=v.lvl==='green'?'Pare zburabil':v.lvl==='yellow'?'Pare la limită':v.why==='rain'?'Pare ploios':v.why==='dir'?'Pare direcție greșită':'Pare prea tare';}
   var rtx=tier===0?v.txt+' · '+wx.lab:tier===1?(S.win?wtx:v.txt)+' · orientativ':'tendință, nu verdict';
   var when=tier===0?(wx.lab==='acum'?'Acum':'La '+wx.lab)+' bate din '+compass(wx.dir):tier===1?'Predomină din '+compass(wx.dir):'Vânt '+(mx<12?'slab':mx<=20?'moderat':'tare')+', predomină din '+compass(wx.dir);
-  h+='<div class="big '+cls+'"><div class="ic i'+v.lvl+'">'+ic+'</div><div><div class="w">'+word+'</div><div class="r">'+rtx+'</div></div></div>'+
-    '<div class="dirc g">'+dial(s,wx,v.dc,from)+'<div class="tx"><b>'+dtx+'</b>Rampa merge cu vânt din '+(s.orient?esc(ro(s.orient)):'— (de confirmat)')+'<br>'+when+'</div></div>';
+  h+='<div class="big '+cls+pB+'"><div class="ic i'+v.lvl+'">'+ic+'</div><div><div class="w">'+word+'</div><div class="r">'+rtx+'</div></div></div>'+
+    '<div class="dirc g'+pD+'">'+dial(s,wx,v.dc,from)+'<div class="tx"><b>'+dtx+'</b>Rampa merge cu vânt din '+(s.orient?esc(ro(s.orient)):'— (de confirmat)')+'<br>'+when+'</div></div>';
+  var capes=hrs.map(function(x){return x.cape;}).filter(function(x){return x!=null;}),temps=hrs.map(function(x){return x.tc;}).filter(function(x){return x!=null;});
+  if(tier===0&&(wx.tc!=null||wx.cape!=null))h+='<div class="air g'+pS+'"><div><small>Temperatură la rampă</small><b>'+(wx.tc!=null?wx.tc+'°C':'—')+'</b></div><div><small>Instabilitate</small><b>'+instab(wx.cape)+'</b></div></div>';
+  if(tier===1&&(temps.length||capes.length))h+='<div class="air g'+pS+'"><div><small>Temperatură la rampă</small><b>'+(temps.length?Math.min.apply(null,temps)+'…'+Math.max.apply(null,temps)+'°C':'—')+'</b></div><div><small>Instabilitate</small><b>'+instab(capes.length?Math.max.apply(null,capes):null)+'</b></div></div>';
   if(tier===0)h+='<div class="hours g" id="hrs">'+hrs.map(function(o,i){var vv=S.lv[i];return '<button data-h="'+i+'"'+(i===sel?' class="on"':'')+'><small>'+o.lab+'</small><span><i class="dot" style="background:'+COL[vv.lvl]+'"></i>'+o.spd+' km/h</span></button>';}).join('')+'</div>';
   if(tier===1)h+='<div class="box g" style="margin-top:0"><span class="k">Orientativ</span>La 3–4 zile prognoza se mai schimbă. Verifică din nou cu o zi înainte, când apar și orele.</div>';
   if(tier===2)h+='<div class="box g" style="margin-top:0"><span class="k">Tendință</span>La 5–7 zile vântul și rafalele nu se pot ști precis, așa că nu arăt cifre. Revino cu 2–3 zile înainte.</div>';
@@ -425,6 +447,7 @@ function render(mode){
   var P=PROFILES[profile],strong=wx.spd>P.yb||wx.gust>P.yg,hard=wx.spd>P.rb||wx.gust>P.rg;
   var blowing=strong&&view==='site'&&(mode==='page'||mode==='hour'),bd=(-Math.sin(wx.dir*Math.PI/180))<-0.2?-1:1;
   main.className=blowing?'blow':mode==='page'?'enter':mode==='hour'?'swap':'';
+  main.style.setProperty('--pd',blowing?'2.15s':'.6s');
   if(blowing){main.style.setProperty('--d',bd);main.style.setProperty('--amp',hard?'46vw':'64px');streaks(bd);}
   main.innerHTML=h;
   var ar=$('arr');if(ar&&to!==from)setTimeout(function(){ar.style.transform='rotate('+to+'deg)';},40);
