@@ -1,0 +1,16 @@
+{
+  "name": "Para-Vector",
+  "short_name": "Para-Vector",
+  "description": "Se zboară sau nu? Condiții de zbor cu parapanta pentru rampele din România.",
+  "lang": "ro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f1614",
+  "theme_color": "#1f1614",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

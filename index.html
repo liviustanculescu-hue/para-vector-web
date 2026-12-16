@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1614">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Para-Vector">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Para-Vector — condiții parapantă</title>
+<style>
+  :root{--line:rgba(255,255,255,.34);--soft:rgba(255,255,255,.78);--accent:#2fc9b8;--green:#3ddc84;--amber:#ffc04d;--red:#ff6b5e;--greenbg:rgba(24,150,90,.50);--amberbg:rgba(200,135,15,.52);--redbg:rgba(200,55,45,.52)}
+  *{box-sizing:border-box}
+  body{margin:0;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;background:#1f1614}
+  .bgwrap{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#1f1614}
+  .ph{position:absolute;inset:0;background:url(bg.jpg) center top/cover no-repeat}
+  .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,14,14,.30) 0%,rgba(20,14,14,0) 22%,rgba(20,14,14,0) 55%,rgba(20,14,14,.40) 100%)}
+  :root{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+  .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:calc(16px + var(--sat)) 14px calc(120px + var(--sab))}
+  .g{background:linear-gradient(135deg,rgba(255,255,255,.32),rgba(255,255,255,.15));border:1px solid var(--line);backdrop-filter:blur(40px) saturate(1.15) brightness(.74);-webkit-backdrop-filter:blur(40px) saturate(1.15) brightness(.74);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.18)}
+  .loc{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:26px;color:#fff;cursor:pointer;font:inherit;text-align:left;min-width:0;flex:0 1 auto}
+  .loc>span:last-child{min-width:0}
+  .loc .pin{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#2fc9b8,#ff9a4d);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .loc b{font-size:18px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loc span{font-size:12px;color:var(--soft)}
+  .hero{height:38vh;min-height:190px}
+  h1{font-size:30px;font-weight:700;margin:0;letter-spacing:-.01em;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+  .sub{font-size:14px;margin:4px 0 12px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{border-radius:24px;padding:14px 14px 12px;min-width:0}
+  .tile .top{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .tile .ico{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .tile b{font-size:34px;font-weight:700;display:block;line-height:1.1;margin-top:6px}
+  .tile b i{font-size:16px;font-style:normal;font-weight:600}
+  .tile svg.sp{width:100%;height:38px;display:block;margin:6px 0 4px}
+  .tile .ft{font-size:12px;color:var(--soft)}
+  .big{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:24px;margin:10px 0;border:1px solid var(--line);backdrop-filter:blur(40px) saturate(1.15) brightness(.74);-webkit-backdrop-filter:blur(40px) saturate(1.15) brightness(.74);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 24px rgba(0,0,0,.18)}
+  .big .ic{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.26);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:0 0 auto}
+  .big .w{font-size:21px;font-weight:700}.big .r{font-size:13px;opacity:.95}
+  .bg{background:linear-gradient(100deg,rgba(47,201,184,.44),rgba(47,201,184,.16) 65%,rgba(255,255,255,.08))}
+  .ba{background:linear-gradient(100deg,rgba(255,176,64,.46),rgba(255,176,64,.16) 65%,rgba(255,255,255,.08))}
+  .br{background:linear-gradient(100deg,rgba(255,99,85,.48),rgba(255,99,85,.18) 65%,rgba(255,255,255,.08))}
+  .big .ic.igreen{background:linear-gradient(135deg,#2fc9b8,#3ddc84)}.big .ic.iyellow{background:linear-gradient(135deg,#f0a528,#ffc04d)}.big .ic.ired{background:linear-gradient(135deg,#e5564a,#ff7a6b)}
+  .dirc{display:flex;align-items:center;gap:14px;border-radius:24px;padding:10px 16px 10px 8px;margin-bottom:10px}
+  .dirc .tx{font-size:13px;color:var(--soft);line-height:1.6;min-width:0}
+  .dirc .tx b{color:#fff;font-size:15px;display:block}
+  .hours{display:flex;gap:2px;padding:6px;border-radius:24px;overflow-x:auto;position:relative}
+  .days{margin-bottom:10px;overflow:hidden}
+  .hours.days button{min-width:0;flex:1 1 0;padding:8px 0}
+  .hours.days span{font-size:12.5px}
+  .hours.days .dd{width:9px;height:9px;margin-right:4px}
+  .dd{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:-1px}
+  .dd.ring{background:none;border:2px solid var(--c)}
+  .wk{display:flex;gap:1px;margin-top:9px}
+  .wk i{font-style:normal;width:28px;text-align:center;padding:2px 0 3px;border-radius:9px}
+  .wk i.td{background:rgba(255,255,255,.16)}
+  .wk small{display:block;font-size:10px;color:var(--soft);margin-bottom:3px}
+  .wk i.td small{color:#fff;font-weight:700}
+  .wk .dd{margin:0;vertical-align:0}
+  .rng{font-size:30px!important}
+  .hours button{flex:1 0 auto;min-width:64px;background:none;border:1px solid transparent;color:#fff;font:inherit;padding:8px 8px;border-radius:18px;cursor:pointer;text-align:center}
+  .hours button.on{background:rgba(255,255,255,.22);border-color:var(--line)}
+  .hours small{font-size:12px;color:var(--soft);display:block;margin-bottom:4px}
+  .hours span{font-size:13px;font-weight:600;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+  .lbl{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;margin:22px 4px 8px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  .row{display:flex;align-items:center;gap:12px;border-radius:22px;padding:13px 14px;margin-bottom:8px;cursor:pointer}
+  .row.cur{border-color:rgba(255,255,255,.75)}
+  .row .nm{flex:1;min-width:0}
+  .row .nm b{font-size:15px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .nm span{font-size:12px;color:var(--soft)}
+  .pill{font-size:12px;font-weight:700;padding:5px 11px;border-radius:20px;white-space:nowrap;border:1px solid rgba(255,255,255,.25)}
+  .pn{background:rgba(255,255,255,.14);font-weight:600}
+  #top{align-items:center;justify-content:space-between;gap:10px}
+  .star{width:48px;height:48px;border-radius:50%;color:#fff;font-size:22px;line-height:1;cursor:pointer;flex:0 0 auto;transition:transform .15s ease}
+  .star.on{color:#ffd76a}
+  .star:active{transform:scale(.9)}
+  .lnk{background:none;border:none;color:#8ff0e2;font:inherit;text-decoration:underline;padding:6px 0;cursor:pointer}
+  .pg{background:rgba(47,201,160,.40)}.pa{background:rgba(240,165,40,.42)}.pr{background:rgba(229,86,74,.46)}
+  .box{border-radius:22px;padding:12px 14px;margin-top:10px;font-size:13px;line-height:1.5}
+  .box .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:4px}
+  input[type=search]{width:100%;color:#fff;padding:13px 16px;border-radius:22px;font-size:15px}
+  input[type=search]::placeholder{color:rgba(255,255,255,.65)}
+  details.box summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+  details.box summary::-webkit-details-marker{display:none}
+  details.box[open] summary{margin-bottom:8px}
+  #sumwx{font-weight:400;color:var(--soft)}
+  .sl{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .sl label{font-size:13px;color:var(--soft);min-width:58px}
+  .sl input{flex:1;accent-color:var(--accent)}
+  .sl b{font-size:13px;min-width:52px;text-align:right}
+  .seg{display:flex;gap:6px;margin-top:10px}
+  .seg button{flex:1;color:#fff;padding:10px;border-radius:18px;font-size:14px;cursor:pointer}
+  .seg button.on{background:var(--accent);border-color:transparent;color:#06241f;font-weight:700}
+  .muted{font-size:12px;color:var(--soft);margin:14px 4px 0;line-height:1.5;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  a{color:#8ff0e2}
+  @keyframes rise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .enter>*:not(.duo),.enter>.duo>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+  .enter>.duo>*:nth-child(1){animation-delay:.1s}.enter>.duo>*:nth-child(2){animation-delay:.15s}
+  .enter>*:nth-child(2){animation-delay:.05s}.enter>*:nth-child(3){animation-delay:.1s}.enter>*:nth-child(4){animation-delay:.16s}.enter>*:nth-child(5){animation-delay:.22s}.enter>*:nth-child(6){animation-delay:.28s}.enter>*:nth-child(7){animation-delay:.34s}.enter>*:nth-child(n+8){animation-delay:.4s}
+  .swap .tile b,.swap .tile .ft,.swap .tile .top,.swap .big,.swap .dirc .tx{animation:fade .35s ease both}
+  #hd,#top{animation:fade .5s ease both}
+  @keyframes blow{0%{transform:none}10%{transform:translateX(calc(var(--d)*16px)) rotate(calc(var(--d)*1.5deg))}28%{transform:translateX(calc(var(--d)*var(--amp))) rotate(calc(var(--d)*5deg)) skewX(calc(var(--d)*-9deg))}44%{transform:translateX(calc(var(--d)*var(--amp)*.5)) rotate(calc(var(--d)*2deg)) skewX(calc(var(--d)*-4deg))}60%{transform:translateX(calc(var(--d)*var(--amp)*.9)) rotate(calc(var(--d)*4deg)) skewX(calc(var(--d)*-7deg))}80%{transform:translateX(calc(var(--d)*var(--amp)*.15)) rotate(calc(var(--d)*1deg))}91%{transform:translateX(calc(var(--d)*-7px))}100%{transform:none}}
+  .blow>*:not(.duo),.blow>.duo>*{animation:blow 2s cubic-bezier(.3,.1,.3,1) both}
+  .blow>*:nth-child(2){animation-delay:.04s}.blow>.duo>*:nth-child(1){animation-delay:.08s}.blow>.duo>*:nth-child(2){animation-delay:.02s}.blow>*:nth-child(4){animation-delay:.12s}.blow>*:nth-child(5){animation-delay:.06s}.blow>*:nth-child(6){animation-delay:.16s}.blow>*:nth-child(n+7){animation-delay:.1s}
+  .streaks{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+  .streaks i{position:absolute;left:50%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);opacity:0;animation:streak 1.1s ease-in both}
+  @keyframes streak{0%{opacity:0;transform:translateX(calc(var(--d)*-110vw - 50%))}25%{opacity:.9}100%{opacity:0;transform:translateX(calc(var(--d)*110vw - 50%))}}
+  .hero{transition:height .6s cubic-bezier(.2,.8,.2,1)}
+  .ph{transition:transform 1.6s cubic-bezier(.2,.8,.2,1);transform-origin:70% 28%}
+  body.site .ph{transform:scale(1.12)}
+  .row,.loc,.seg button,.hours button{transition:transform .15s ease,background .3s ease,border-color .3s ease}
+  .row:active,.loc:active,.seg button:active,.hours button:active{transform:scale(.96)}
+  #arr{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-origin:60px 60px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sab));z-index:2;display:flex;gap:4px;padding:6px;border-radius:28px}
+  .nav button{background:none;border:none;color:#fff;font-size:12px;padding:8px 26px;border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+  .nav button svg{width:22px;height:22px}
+</style>
+</head>
+<body>
+<div class="bgwrap"><div class="ph"></div></div>
+<div class="wrap">
+  <div id="hd"><h1>Para-Vector</h1><p class="sub" style="margin-bottom:0">condiții de zbor</p></div>
+  <div id="top" style="display:none"><button class="loc g" id="loc"><span style="font-size:24px;margin:0 0 2px 8px">‹</span><span class="pin"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><span><b id="locn">…</b><span id="locs"></span></span></button><button class="star g" id="star" aria-label="Adaugă la rampele mele">☆</button></div>
+  <div class="hero"></div>
+  <div id="main"></div>
+
+  <details class="box g" id="testBox" style="margin-top:14px;display:none">
+    <summary>Vânt de test <span id="sumwx"></span></summary>
+    <div class="sl"><label>Vânt</label><input type="range" id="spd" min="0" max="40" value="14"><b id="spdb"></b></div>
+    <div class="sl"><label>Rafale</label><input type="range" id="gust" min="0" max="50" value="17"><b id="gustb"></b></div>
+    <div class="sl"><label>Direcție</label><input type="range" id="dir" min="0" max="355" step="5" value="330"><b id="dirb"></b></div>
+  </details>
+  <div class="seg">
+    <button id="pPilot" class="g on">Pilot autonom</button>
+    <button id="pIncep" class="g">Începător</button>
+  </div>
+
+  <div id="homeBox">
+  <div class="lbl" id="favlbl">Rampele mele — acum și 7 zile</div>
+  <div id="favs"></div>
+  <p class="muted" style="margin:2px 4px 0"><em class="dd" style="--c:#fff"></em>prognoză &nbsp; <em class="dd ring" style="--c:#fff"></em>doar tendință (zilele 5–7)</p>
+  <div class="lbl">Caută orice rampă</div>
+  <input type="search" class="g" id="q" placeholder="ex: Bunloc, Rimetea, Uroi…" autocomplete="off">
+  <div id="results" style="margin-top:8px"></div>
+  </div>
+  <div class="box g" id="tip" style="display:none"></div>
+  <p class="muted" id="status"></p>
+  <p class="muted" id="note" style="margin-top:6px"></p>
+</div>
+<nav class="nav g">
+  <button id="nHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Acasă</button>
+  <button id="nSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Caută</button>
+</nav>
+
+<script>
+var DEF_FAV=[208,209,202,210,212,196];
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+var FAV=LS.get('pv.fav',DEF_FAV.slice());if(!Array.isArray(FAV))FAV=DEF_FAV.slice();
+var PROFILES={pilot:{yb:20,rb:25,yg:18,rg:24,ys:10,rs:15},incep:{yb:12,rb:18,yg:7,rg:10,ys:6,rs:10}};
+var profile=LS.get('pv.profile','pilot');if(!PROFILES[profile])profile='pilot';
+var SITES=[],byId={},WX={spd:14,gust:17,dir:330},featured=208,sel=0,day=0,view='home';
+var WXD=LS.get('pv.wx',{}),DEMO=false,netErr='',loading=false,pendSel=false;
+var WEB=/\.github\.io$/.test(location.hostname),LIVE_ONLY=WEB||location.hostname==='localhost';
+if(!WXD||typeof WXD!=='object')WXD={};
+var API='https://api.open-meteo.com/v1/forecast';
+var DEG={N:0,NNE:22.5,NE:45,ENE:67.5,E:90,ESE:112.5,SE:135,SSE:157.5,S:180,SSW:202.5,SW:225,WSW:247.5,W:270,WNW:292.5,NW:315,NNW:337.5};
+var D16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function $(id){return document.getElementById(id);}
+function ro(s){return (s||'').replace(/W/g,'V');}
+function compass(d){return ro(D16[Math.round(((d%360)+360)%360/22.5)%16]);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function p2(n){return (n<10?'0':'')+n;}
+
+/* ---------- orientarea rampei ---------- */
+function arcs(o){
+  if(!o)return null;if(/all/i.test(o))return 'all';
+  var out=[];
+  o.split(',').forEach(function(part){
+    part=part.trim();
+    if(part.indexOf('-')>-1){var ab=part.split('-'),a=DEG[ab[0].trim()],b=DEG[ab[1].trim()];if(a==null||b==null)return;
+      var cw=((b-a)+360)%360;if(cw<=180)out.push({s:a,sp:cw});else out.push({s:b,sp:((a-b)+360)%360});}
+    else{var d=DEG[part];if(d==null)return;out.push({s:(d-22.5+360)%360,sp:45});}
+  });
+  return out.length?out:null;
+}
+function inArc(w,arc,tol){var s=(arc.s-tol+360)%360,sp=arc.sp+2*tol,pos=((w-s)+360)%360;return pos<=sp;}
+function dirClass(w,o){var a=arcs(o);if(a==null)return 'none';if(a==='all')return 'in';
+  for(var i=0;i<a.length;i++)if(inArc(w,a[i],0))return 'in';
+  for(var j=0;j<a.length;j++)if(inArc(w,a[j],18))return 'margin';return 'out';}
+
+/* ---------- verdictul pentru o oră ---------- */
+function verdict(site,wx){
+  var P=PROFILES[profile],b=wx.spd,g=wx.gust,sp=Math.max(0,g-b),dc=dirClass(wx.dir,site.orient),rain=wx.rain||0,code=wx.code||0;
+  var lvl='green',txt='condiții în parametri',why='ok',o={green:0,yellow:1,red:2};
+  function w(nl,nt,ny){if(o[nl]>o[lvl]){lvl=nl;txt=nt;why=ny;}}
+  if(rain>=0.1&&rain<0.5)w('yellow','posibil ploaie','rain');
+  if(code===45||code===48)w('yellow','posibil ceață','fog');
+  if(dc==='margin')w('yellow','vânt cam din lateral','dir');
+  if(dc==='none')w('yellow','orientare neconfirmată','dir');
+  if(b>P.yb)w('yellow','vânt aproape de limită','wind');
+  if(g>P.yg)w('yellow','rafale cam mari','wind');
+  if(sp>P.ys)w('yellow','rafale neregulate','wind');
+  if(code>=95)w('red','furtună','rain');
+  if(rain>=0.5)w('red','ploaie','rain');
+  if(dc==='out')w('red','vânt lateral sau din spate','dir');
+  if(b>P.rb)w('red','vânt prea tare','wind');
+  if(g>P.rg)w('red','rafale prea mari','wind');
+  if(sp>P.rs)w('red','rafale neregulate, turbulent','wind');
+  return {lvl:lvl,txt:txt,dc:dc,why:why};
+}
+var COL={green:'var(--green)',yellow:'var(--amber)',red:'var(--red)',night:'rgba(255,255,255,.4)',none:'rgba(255,255,255,.4)'};
+var LVW={green:'se zboară',yellow:'la limită',red:'nu se zboară',night:'noapte',none:'fără date'};
+var TW=['','slabă','medie','bună'],TN={'slabă':1,'medie':2,'bună':3};
+var DS=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'],DL=['D','L','M','M','J','V','S'];
+function therm(h){return (h>=12&&h<=16)?'bună':(h>=10&&h<=18)?'medie':'slabă';}
+
+/* ---------- date de exemplu (doar în previzualizare, când vremea nu se poate descărca) ---------- */
+var FC=[null,{b:11,a:4,x:4,dir:325,dr:1.5,t:3},{b:13,a:8,x:4,dir:285,dr:0,t:2},{b:9,a:3,x:3,dir:15,dr:1,t:3},{b:12,a:5,x:5,dir:300,dr:3,t:2},{b:26,a:8,x:12,dir:270,dr:0,t:1},{b:10,a:4,x:4,dir:345,dr:1,t:3}];
+function demoNow(){
+  var now=new Date().getHours(),out=[{lab:'acum',spd:WX.spd,gust:WX.gust,dir:WX.dir,rain:0,code:0,therm:therm(now)}];
+  var ds=[1,3,2,-1,-3],dd=[8,16,24,30,36],extra=Math.max(0,WX.gust-WX.spd);
+  for(var k=0;k<5;k++){var h=(now+k+1)%24,spd=Math.max(0,WX.spd+ds[k]);
+    out.push({lab:p2(h)+':00',spd:spd,gust:spd+extra+(k%2),dir:(WX.dir+dd[k])%360,rain:0,code:0,therm:therm(h)});}
+  return out;
+}
+function demoDay(d){
+  var f=FC[d],out=[];
+  for(var h=9;h<=18;h++){var k=h-9,spd=Math.round(f.b+f.a*Math.sin(k/9*Math.PI));
+    out.push({lab:p2(h)+':00',spd:spd,gust:spd+f.x+(k%2),dir:Math.round((f.dir+f.dr*k+360)%360),rain:0,code:0,therm:TW[Math.min(TN[therm(h)],f.t)]});}
+  return out;
+}
+
+/* ---------- vremea reală: Open-Meteo ---------- */
+function pack(o){
+  var H=o.hourly||{},T=H.time||[],days={};
+  for(var i=0;i<T.length;i++){
+    var h=+String(T[i]).slice(11,13),ds=String(T[i]).slice(0,10);
+    if(H.is_day?H.is_day[i]===0:(h<8||h>18))continue;
+    var spd=H.wind_speed_10m?H.wind_speed_10m[i]:null;if(spd==null)continue;
+    var g=H.wind_gusts_10m&&H.wind_gusts_10m[i]!=null?H.wind_gusts_10m[i]:spd;
+    var rain=(H.precipitation&&H.precipitation[i])||0,rad=H.shortwave_radiation?H.shortwave_radiation[i]:null;
+    var th=rad==null?TN[therm(h)]:rain>=0.1?1:rad>=450?3:rad>=220?2:1;
+    (days[ds]=days[ds]||[]).push({h:h,spd:Math.round(spd),gust:Math.max(Math.round(g),Math.round(spd)),dir:Math.round((H.wind_direction_10m&&H.wind_direction_10m[i])||0),rain:Math.round(rain*10)/10,code:(H.weather_code&&H.weather_code[i])||0,th:th});
+  }
+  return {t:Date.now(),off:o.utc_offset_seconds||0,days:days};
+}
+function saveCache(){
+  var keep={},ids=Object.keys(WXD).sort(function(a,b){return WXD[b].t-WXD[a].t;}),extra=0;
+  ids.forEach(function(id){var fav=FAV.indexOf(+id)>-1||+id===featured;if(fav||extra++<12)keep[id]=WXD[id];});
+  WXD=keep;LS.set('pv.wx',WXD);
+}
+function refresh(ids,force){
+  if(DEMO||loading)return;
+  var seen={};
+  ids=(ids||[]).filter(function(id){if(seen[id]||!byId[id])return false;seen[id]=1;var W=WXD[id];return force||!W||Date.now()-W.t>30*60000;}).slice(0,40);
+  if(!ids.length)return;
+  loading=true;status();
+  var url=API+'?latitude='+ids.map(function(id){return byId[id].lat;}).join(',')+'&longitude='+ids.map(function(id){return byId[id].lng;}).join(',')+
+    '&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,weather_code,is_day,shortwave_radiation&forecast_days=7&timezone=auto&wind_speed_unit=kmh';
+  fetch(url).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&j.error))throw new Error((j&&j.reason)||('HTTP '+r.status));return j;});})
+  .then(function(j){var arr=Array.isArray(j)?j:[j];arr.forEach(function(o,i){if(ids[i]!=null&&o&&o.hourly)WXD[ids[i]]=pack(o);});netErr='';saveCache();})
+  .catch(function(e){netErr=String((e&&e.message)||e||'eroare');
+    if(!Object.keys(WXD).length&&!LIVE_ONLY){DEMO=true;}})
+  .then(function(){loading=false;uiMode();if(pendSel&&view==='site'){pendSel=false;openDay(day);}render();search();status();});
+}
+function siteOff(s){var W=s&&WXD[s.id];return (W&&!DEMO)?W.off:-new Date().getTimezoneOffset()*60;}
+function nowAt(off){return new Date(Date.now()+off*1000);}
+function dayDate(d,off){var n=nowAt(off);return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+d));}
+function dayHours(s,d){
+  if(DEMO)return d?demoDay(d):demoNow();
+  var W=WXD[s.id];if(!W)return null;
+  var a=W.days[dayDate(d,W.off).toISOString().slice(0,10)];if(!a)return null;
+  var nh=nowAt(W.off).getUTCHours();
+  return a.filter(function(x){return d||x.h>=nh;}).map(function(x,i){
+    return {lab:(!d&&i===0&&x.h===nh)?'acum':p2(x.h)+':00',spd:x.spd,gust:x.gust,dir:x.dir,rain:x.rain,code:x.code,therm:TW[x.th]};});
+}
+function daySum(s,d){
+  var hrs=dayHours(s,d);
+  if(!hrs)return {lvl:'none',hrs:[],lv:[],rep:0,win:null,nodata:true};
+  if(!hrs.length)return {lvl:'night',hrs:[],lv:[],rep:0,win:null};
+  var lv=hrs.map(function(o){return verdict(s,o);});
+  if(!d&&(DEMO||hrs.length<2))return {lvl:lv[0].lvl,hrs:hrs,lv:lv,rep:0,win:null};
+  function run(ok){var best=null,st=-1;
+    for(var i=0;i<=hrs.length;i++){
+      if(i<hrs.length&&ok(lv[i].lvl)){if(st<0)st=i;}
+      else{if(st>=0&&(!best||i-st>best[1]-best[0]+1))best=[st,i-1];st=-1;}}
+    return best&&best[1]>best[0]?best:null;}
+  var g=run(function(l){return l==='green';}),y=g?null:run(function(l){return l!=='red';}),win=g||y;
+  return {lvl:g?'green':y?'yellow':'red',hrs:hrs,lv:lv,rep:!d?0:win?Math.round((win[0]+win[1])/2):Math.floor(hrs.length/2),win:win};
+}
+function hourNum(o){return o.lab==='acum'?null:parseInt(o.lab,10);}
+function winTxt(S,off){var a=hourNum(S.hrs[S.win[0]]),b=hourNum(S.hrs[S.win[1]]);if(a==null)a=nowAt(off).getUTCHours();return a+'–'+(b+1);}
+function dayLabel(d,off){var dt=dayDate(d,off),w=dt.toLocaleDateString('ro-RO',{weekday:'long',timeZone:'UTC'}),dm=dt.toLocaleDateString('ro-RO',{day:'numeric',month:'short',timeZone:'UTC'});
+  return d===0?'Azi, '+w+', '+dm:d===1?'Mâine, '+w+', '+dm:w.charAt(0).toUpperCase()+w.slice(1)+', '+dm;}
+function weekHTML(s){
+  var h='<div class="wk">',off=siteOff(s);
+  for(var d=0;d<7;d++){var l=daySum(s,d).lvl,dt=dayDate(d,off);
+    h+='<i data-d="'+d+'"'+(d?'':' class="td"')+' title="'+(d?DS[dt.getUTCDay()]:'Azi')+': '+(d>3?'tendință, ':'')+LVW[l]+'"><small>'+DL[dt.getUTCDay()]+'</small><em class="dd'+(d>3?' ring':'')+'" style="--c:'+COL[l]+'"></em></i>';}
+  return h+'</div>';
+}
+
+/* ---------- desen ---------- */
+function spark(vals,color,cur){
+  if(vals.length<2)vals=[vals[0]||0,vals[0]||0];
+  var mx=Math.max.apply(null,vals),mn=Math.min.apply(null,vals),rng=(mx-mn)||1,n=vals.length,pts=[];
+  for(var i=0;i<n;i++)pts.push([(i*(100/(n-1))).toFixed(1),(30-((vals[i]-mn)/rng)*22).toFixed(1)]);
+  var line=pts.map(function(p){return p[0]+','+p[1];}).join(' ');cur=Math.min(cur,n-1);
+  return '<svg class="sp" viewBox="0 0 100 34" preserveAspectRatio="none"><polygon points="0,34 '+line+' 100,34" fill="'+color+'" opacity=".28"/><polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="'+pts[cur][0]+'" cy="'+pts[cur][1]+'" r="2.2" fill="#fff"/></svg>';
+}
+function dpt(r,deg){var a=deg*Math.PI/180;return [(60+r*Math.sin(a)).toFixed(1),(60-r*Math.cos(a)).toFixed(1)];}
+function sector(s,sp){var p0=dpt(50,s),p1=dpt(50,s+sp),lg=sp>180?1:0;return '<path d="M60 60 L'+p0[0]+' '+p0[1]+' A50 50 0 '+lg+' 1 '+p1[0]+' '+p1[1]+' Z" fill="rgba(61,220,132,.45)"/>';}
+function dial(s,wx,dc,from){
+  var a=arcs(s.orient),shade='';
+  if(a==='all')shade='<circle cx="60" cy="60" r="50" fill="rgba(61,220,132,.32)"/>';
+  else if(a)a.forEach(function(ar){shade+=sector(ar.s,ar.sp);});
+  var col=a==null?'rgba(255,255,255,.6)':dc==='in'?'#3ddc84':dc==='margin'?'#ffc04d':'#ff6b5e';
+  var labels='';
+  [['N',0],['E',90],['S',180],['V',270]].forEach(function(l){var p=dpt(59,l[1]);labels+='<text x="'+p[0]+'" y="'+(parseFloat(p[1])+4)+'" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.9)">'+l[0]+'</text>';});
+  return '<svg width="118" height="118" viewBox="-12 -12 144 144" style="flex:0 0 auto"><circle cx="60" cy="60" r="50" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.22)" stroke-width="8"/>'+shade+
+    '<circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"/>'+
+    '<g id="arr" style="transform:rotate('+from+'deg)"><line x1="60" y1="10" x2="60" y2="44" stroke="'+col+'" stroke-width="4.5" stroke-linecap="round"/><circle cx="60" cy="10" r="6" fill="'+col+'"/></g>'+
+    '<circle cx="60" cy="60" r="3" fill="rgba(255,255,255,.85)"/>'+labels+'</svg>';
+}
+function streaks(d){
+  var o=document.createElement('div'),h='';o.className='streaks';o.style.setProperty('--d',d);
+  for(var i=0;i<8;i++)h+='<i style="top:'+(14+i*10)+'%;width:'+(28+(i*37)%40)+'vw;animation-delay:'+(i*0.12).toFixed(2)+'s"></i>';
+  o.innerHTML=h;document.body.appendChild(o);setTimeout(function(){o.remove();},2400);
+}
+function shortName(s){return s.name.split(' / ')[0];}
+
+/* ---------- navigare ---------- */
+function show(){var h=view==='home';document.body.classList.toggle('site',!h);$('hd').style.display=h?'':'none';$('top').style.display=h?'none':'flex';$('main').style.display=h?'none':'';$('homeBox').style.display=h?'':'none';document.querySelector('.hero').style.height=h?'38vh':'24vh';}
+function uiMode(){$('testBox').style.display=DEMO?'':'none';
+  $('note').innerHTML=DEMO?'Previzualizare: aici vremea nu se poate descărca, așa că vântul de „acum" îl pui tu din „Vânt de test", iar orele și zilele următoare sunt exemplu. În aplicația instalată vin automat din Open-Meteo. Decizia de a decola e a pilotului.'
+    :'Prognoză: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), vânt la 10 m deasupra solului. Rampe: paraglidingspots.com, de confirmat cu clubul. Termica e o estimare după soare. Aplicația ajută la planificare; decizia de a decola e a pilotului.';}
+function status(){
+  var el=$('status');if(DEMO){el.innerHTML='';return;}
+  if(loading){el.textContent='Se actualizează prognoza…';return;}
+  var ts=FAV.concat([featured]).map(function(id){return WXD[id]?WXD[id].t:0;}).filter(Boolean),t=ts.length?Math.min.apply(null,ts):0,tx='';
+  if(t){var d=new Date(t),age=Math.round((Date.now()-t)/3600000);tx='Actualizat '+(age>=20?d.toLocaleDateString('ro-RO',{day:'numeric',month:'short'})+', ':'')+'la '+p2(d.getHours())+':'+p2(d.getMinutes())+(age>=3?' — prognoză veche de '+age+' ore':'');}
+  if(netErr)tx+=(tx?' · ':'')+'nu am putut descărca prognoza (fără internet?)';
+  el.innerHTML=esc(tx)+' <button class="lnk" id="rf">Actualizează</button>';
+  $('rf').onclick=function(){refresh(FAV.concat(view==='site'?[featured]:[]),true);};
+}
+function openDay(d){day=d;var S=daySum(byId[featured],d);sel=d?S.rep:0;pendSel=!!S.nodata;}
+function openSite(id,d){featured=id;openDay(d||0);view='site';show();render('page');window.scrollTo(0,0);
+  try{if(!(history.state&&history.state.s))history.pushState({s:1},'');}catch(e){}
+  refresh([id]);}
+function goHome(fromPop){
+  if(!fromPop&&view==='site'){try{if(history.state&&history.state.s){history.back();return;}}catch(e){}}
+  view='home';day=0;sel=0;show();render('page');search();window.scrollTo(0,0);}
+window.addEventListener('popstate',function(){if(view==='site')goHome(true);});
+
+/* ---------- pagina rampei ---------- */
+var dialAng=null;
+function render(mode){
+  var s=byId[featured];if(!s)return;
+  renderFavs(mode==='page');
+  $('locn').textContent=shortName(s);
+  $('locs').textContent=s.type+(s.alt?(' · '+s.alt+' m'):'');
+  var isFav=FAV.indexOf(s.id)>-1;$('star').textContent=isFav?'★':'☆';$('star').setAttribute('aria-label',isFav?'Scoate din rampele mele':'Adaugă la rampele mele');$('star').classList.toggle('on',isFav);
+  var off=siteOff(s),S=daySum(s,day),hrs=S.hrs,tier=day<2?0:day<4?1:2,main=$('main');
+  var det='';if(s.rating)det+='Dificultate '+s.rating+'/6';if(s.use)det+=(det?' · ':'')+esc(s.use);if(s.record)det+=(det?' · ':'')+'record '+s.record+' km';
+  var detBox=(det||s.link||s.name!==shortName(s))?'<div class="box g"><span class="k">Detalii rampă</span>'+esc(s.name)+(s.orient?'<br>Orientare: '+esc(ro(s.orient)):'')+(det?'<br>'+det:'')+(s.link?'<br><a href="'+esc(s.link)+'" target="_blank" rel="noopener">Mai multe ›</a>':'')+'</div>':'';
+  var strip='<div class="hours g days" id="days">'+[0,1,2,3,4,5,6].map(function(d){var l=d===day?S.lvl:daySum(s,d).lvl,dt=dayDate(d,off);
+      return '<button data-d="'+d+'"'+(d===day?' class="on"':'')+' aria-label="'+dayLabel(d,off)+': '+(d>3?'tendință, ':'')+LVW[l]+'"><small>'+(d?DS[dt.getUTCDay()]:'Azi')+'</small><span><em class="dd'+(d>3?' ring':'')+'" style="--c:'+COL[l]+'"></em>'+dt.getUTCDate()+'</span></button>';}).join('')+'</div>';
+  function bindDays(){var dz=$('days');if(dz)dz.querySelectorAll('button').forEach(function(el){el.onclick=function(){openDay(+el.getAttribute('data-d'));render('hour');};});}
+  if(S.nodata){
+    var any=!!WXD[s.id]&&!DEMO;
+    main.className=mode==='page'?'enter':'';
+    main.innerHTML='<h1>Condiții de zbor</h1><p class="sub">'+dayLabel(day,off)+'</p>'+(any?strip:'')+
+      '<div class="box g" style="margin-top:0"><span class="k">Prognoză</span>'+(loading?'Se încarcă prognoza…':any?'Pentru ziua asta nu am date. Apasă „Actualizează" când ai internet.':'Nu am putut descărca prognoza. Verifică internetul și încearcă din nou.'+(netErr?'<br><span style="opacity:.7">'+esc(netErr)+'</span>':''))+
+      (loading?'':'<br><button class="lnk" id="retry">Încearcă din nou</button>')+'</div>'+detBox;
+    var rb=$('retry');if(rb)rb.onclick=function(){refresh([s.id],true);};
+    bindDays();return;
+  }
+  if(S.lvl==='night'){
+    main.className=mode==='page'?'enter':'';
+    main.innerHTML='<h1>Condiții de zbor</h1><p class="sub">'+dayLabel(0,off)+'  ·  s-a întunecat</p>'+strip+
+      '<div class="box g" style="margin-top:0"><span class="k">Gata pe azi</span>Lumina de zbor s-a terminat. Alege o zi de mai sus ca să vezi ce urmează.</div>'+detBox;
+    bindDays();return;
+  }
+  if(sel>=hrs.length)sel=0;
+  var ix=tier?S.rep:sel,wx=hrs[ix],v=tier?{lvl:S.lvl,txt:S.lv[S.rep].txt,dc:S.lv[S.rep].dc,why:S.lv[S.rep].why}:S.lv[sel];
+  var base=dialAng==null?wx.dir:dialAng,to=base+((((wx.dir-base)%360)+540)%360-180),from=mode==='page'?to-80:base;dialAng=to;
+  var head={green:'Vânt bun de zbor',yellow:'La limită',red:'Nu e de zbor'}[v.lvl];
+  var word={green:'Se zboară',yellow:'La limită',red:'Nu se zboară'}[v.lvl],cls={green:'bg',yellow:'ba',red:'br'}[v.lvl],ic={green:'✓',yellow:'!',red:'✕'}[v.lvl];
+  var dtx={'in':'Vântul intră în felia bună',margin:'Vântul e la marginea feliei',out:'Vântul e în afara feliei',none:'Orientare de confirmat'}[v.dc];
+  var tnum=hrs.map(function(h){return TN[h.therm];}),spds=hrs.map(function(x){return x.spd;});
+  var mn=Math.min.apply(null,spds),mx=Math.max.apply(null,spds),mg=Math.max.apply(null,hrs.map(function(x){return x.gust;})),mr=Math.max.apply(null,hrs.map(function(x){return x.rain||0;}));
+  var wtx=S.win?((S.lvl==='green'?'fereastră bună ':'fereastră la limită ')+winTxt(S,off)):'fără fereastră bună';
+  var sub=dayLabel(day,off)+'  ·  '+(tier===0?(day||(!DEMO&&hrs.length>1)?wtx:head):tier===1?'orientativ':'tendință');
+  var IW='<span class="ico" style="background:rgba(47,201,184,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/></svg></span>';
+  var IT='<span class="ico" style="background:rgba(255,150,70,.4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M7 14c-2-3 2-4 0-8M12 14c-2-3 2-4 0-8M17 14c-2-3 2-4 0-8M4 19h16"/></svg></span>';
+  var tnote=DEMO?'estimare, exemplu':'estimare după soare';
+  var h='<h1>Condiții de zbor</h1><p class="sub">'+sub+'</p>'+strip;
+  if(tier===0)h+='<div class="duo">'+
+      '<div class="tile g"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
+        '<b>'+wx.spd+'<i> km/h</i></b>'+spark(spds,'#4fe3d2',sel)+'<div class="ft">rafale '+wx.gust+' km/h</div></div>'+
+      '<div class="tile g"><div class="top">'+IT+'<span>Termică</span></div>'+
+        '<b>'+wx.therm+'</b>'+spark(tnum,'#ffa04d',sel)+'<div class="ft">'+(wx.rain>=0.1?'ploaie '+wx.rain+' mm/h':tnote)+'</div></div>'+
+    '</div>';
+  if(tier===1)h+='<div class="duo">'+
+      '<div class="tile g"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
+        '<b class="rng">'+(mn===mx?mn:mn+'–'+mx)+'<i> km/h</i></b>'+spark(spds,'#4fe3d2',ix)+'<div class="ft">rafale până la '+mg+' km/h</div></div>'+
+      '<div class="tile g"><div class="top">'+IT+'<span>Termică</span></div>'+
+        '<b class="rng">'+TW[Math.max.apply(null,tnum)]+'</b>'+spark(tnum,'#ffa04d',ix)+'<div class="ft">'+(mr>=0.5?'ploaie în unele ore':'cel mai bun moment')+'</div></div>'+
+    '</div>';
+  if(tier===2){word=v.lvl==='green'?'Pare zburabil':v.lvl==='yellow'?'Pare la limită':v.why==='rain'?'Pare ploios':v.why==='dir'?'Pare direcție greșită':'Pare prea tare';}
+  var rtx=tier===0?v.txt+' · '+wx.lab:tier===1?(S.win?wtx:v.txt)+' · orientativ':'tendință, nu verdict';
+  var when=tier===0?(wx.lab==='acum'?'Acum':'La '+wx.lab)+' bate din '+compass(wx.dir):tier===1?'Predomină din '+compass(wx.dir):'Vânt '+(mx<12?'slab':mx<=20?'moderat':'tare')+', predomină din '+compass(wx.dir);
+  h+='<div class="big '+cls+'"><div class="ic i'+v.lvl+'">'+ic+'</div><div><div class="w">'+word+'</div><div class="r">'+rtx+'</div></div></div>'+
+    '<div class="dirc g">'+dial(s,wx,v.dc,from)+'<div class="tx"><b>'+dtx+'</b>Rampa merge cu vânt din '+(s.orient?esc(ro(s.orient)):'— (de confirmat)')+'<br>'+when+'</div></div>';
+  if(tier===0)h+='<div class="hours g" id="hrs">'+hrs.map(function(o,i){var vv=S.lv[i];return '<button data-h="'+i+'"'+(i===sel?' class="on"':'')+'><small>'+o.lab+'</small><span><i class="dot" style="background:'+COL[vv.lvl]+'"></i>'+o.spd+' km/h</span></button>';}).join('')+'</div>';
+  if(tier===1)h+='<div class="box g" style="margin-top:0"><span class="k">Orientativ</span>La 3–4 zile prognoza se mai schimbă. Verifică din nou cu o zi înainte, când apar și orele.</div>';
+  if(tier===2)h+='<div class="box g" style="margin-top:0"><span class="k">Tendință</span>La 5–7 zile vântul și rafalele nu se pot ști precis, așa că nu arăt cifre. Revino cu 2–3 zile înainte.</div>';
+  h+=detBox;
+  var P=PROFILES[profile],strong=wx.spd>P.yb||wx.gust>P.yg,hard=wx.spd>P.rb||wx.gust>P.rg;
+  var blowing=strong&&view==='site'&&(mode==='page'||mode==='hour'),bd=(-Math.sin(wx.dir*Math.PI/180))<-0.2?-1:1;
+  main.className=blowing?'blow':mode==='page'?'enter':mode==='hour'?'swap':'';
+  if(blowing){main.style.setProperty('--d',bd);main.style.setProperty('--amp',hard?'46vw':'64px');streaks(bd);}
+  main.innerHTML=h;
+  var ar=$('arr');if(ar&&to!==from)setTimeout(function(){ar.style.transform='rotate('+to+'deg)';},40);
+  var hb=$('hrs');
+  if(hb){hb.querySelectorAll('button').forEach(function(el){el.onclick=function(){sel=+el.getAttribute('data-h');render('hour');};});
+    var on=hb.querySelector('.on');if(on)hb.scrollLeft=on.offsetLeft-(hb.clientWidth-on.offsetWidth)/2;}
+  bindDays();
+}
+
+/* ---------- lista de rampe ---------- */
+function rowHTML(s){
+  var S0=daySum(s,0),has=!S0.nodata,p;
+  if(!has)p=(loading&&FAV.indexOf(s.id)>-1)?'<span class="pill pn">…</span>':'';
+  else if(S0.lvl==='night')p='<span class="pill pn">Noapte</span>';
+  else p={green:'<span class="pill pg">Se zboară</span>',yellow:'<span class="pill pa">La limită</span>',red:'<span class="pill pr">Nu</span>'}[S0.lv[0].lvl];
+  return '<div class="row g" data-id="'+s.id+'"><div class="nm"><b>'+esc(s.name)+'</b><span>'+(s.orient?('orientare '+esc(ro(s.orient))):'orientare de confirmat')+(has?'':' · atinge pentru prognoză')+'</span>'+(has?weekHTML(s):'')+'</div>'+p+'</div>';
+}
+function bind(host){host.querySelectorAll('.row').forEach(function(el){
+  var id=+el.getAttribute('data-id');
+  el.onclick=function(){openSite(id,0);};
+  el.querySelectorAll('.wk i').forEach(function(di){di.onclick=function(e){e.stopPropagation();openSite(id,+di.getAttribute('data-d'));};});
+});}
+function renderFavs(anim){var f=$('favs'),list=FAV.map(function(id){return byId[id];}).filter(Boolean);f.className=anim?'enter':'';
+  f.innerHTML=list.map(rowHTML).join('')||'<p class="muted" style="margin-top:0">Nu ai încă rampe aici. Caută o rampă mai jos și apasă steaua ☆ din pagina ei.</p>';bind(f);}
+function search(){
+  var q=$('q').value.trim().toLowerCase(),host=$('results');
+  if(q.length<2){host.innerHTML='';return;}
+  var hits=SITES.filter(function(s){return s.name.toLowerCase().indexOf(q)>-1;}).slice(0,12);
+  host.innerHTML=hits.map(rowHTML).join('')||'<p class="muted">Nicio rampă găsită.</p>';bind(host);
+}
+function readWX(){
+  WX.spd=+$('spd').value;WX.gust=Math.max(+$('gust').value,WX.spd);WX.dir=+$('dir').value;
+  $('spdb').textContent=WX.spd+' km/h';$('gustb').textContent=WX.gust+' km/h';$('dirb').textContent=compass(WX.dir);
+  $('sumwx').textContent=WX.spd+' km/h · rafale '+WX.gust+' · din '+compass(WX.dir)+'  ▾';
+}
+function setProfile(p){profile=p;LS.set('pv.profile',p);$('pPilot').classList.toggle('on',p==='pilot');$('pIncep').classList.toggle('on',p==='incep');}
+['spd','gust','dir'].forEach(function(id){$(id).addEventListener('input',function(){readWX();if(!day)sel=0;render();search();});});
+$('pPilot').onclick=function(){setProfile('pilot');render();search();};
+$('pIncep').onclick=function(){setProfile('incep');render();search();};
+$('q').addEventListener('input',search);
+$('loc').onclick=function(){goHome();};
+$('nHome').onclick=function(){goHome();};
+$('nSearch').onclick=function(){if(view==='site')goHome();setTimeout(function(){$('q').scrollIntoView({block:'center'});$('q').focus();},view==='site'?350:0);};
+$('star').onclick=function(){var i=FAV.indexOf(featured);if(i>-1)FAV.splice(i,1);else FAV.push(featured);LS.set('pv.fav',FAV);saveCache();render();};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&SITES.length){refresh(FAV.concat(view==='site'?[featured]:[]));render();search();status();}});
+function installTip(){
+  var el=$('tip'),alone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  if(!WEB||alone||LS.get('pv.tipoff',0)){el.style.display='none';return;}
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  el.innerHTML='<span class="k">Pune Para-Vector pe ecranul principal</span>'+(ios?'În Safari: butonul Partajare, apoi „Adaugă pe ecranul principal".':'În meniul browserului (⋮): „Adaugă pe ecranul principal" sau „Instalează aplicația".')+'<br><button class="lnk" id="tipx">Am înțeles</button>';
+  el.style.display='';$('tipx').onclick=function(){LS.set('pv.tipoff',1);el.style.display='none';};
+}
+if(WEB&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+readWX();setProfile(profile);uiMode();installTip();
+fetch('sites.json').then(function(r){return r.json();}).then(function(d){
+  SITES=d;d.forEach(function(s){byId[s.id]=s;});
+  FAV=FAV.filter(function(id){return byId[id];});
+  if(FAV.length)featured=FAV[0];
+  if(location.hash){var hp=location.hash.slice(1).split('-'),hid=+hp[0];if(byId[hid]){featured=hid;view='site';openDay(Math.max(0,Math.min(6,+hp[1]||0)));}}
+  if(!byId[featured])featured=d[0].id;
+  show();render('page');status();
+  refresh(FAV.concat(view==='site'?[featured]:[]));
+}).catch(function(){$('main').style.display='';$('main').innerHTML='<p class="muted">Nu s-au putut încărca rampele.</p>';});
+</script>
+</body>
+</html>
