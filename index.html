@@ -176,7 +176,7 @@ var FAV=LS.get('pv.fav',DEF_FAV.slice());if(!Array.isArray(FAV))FAV=DEF_FAV.slic
 var PROFILES={pilot:{yb:20,rb:25,yg:18,rg:24,ys:10,rs:15},incep:{yb:12,rb:18,yg:7,rg:10,ys:6,rs:10}};
 var profile=LS.get('pv.profile','pilot');if(!PROFILES[profile])profile='pilot';
 var SITES=[],byId={},WX={spd:14,gust:17,dir:330},featured=208,sel=0,day=0,view='home';
-var WXD=LS.get('pv.wx2',{}),DEMO=false,netErr='',loading=false,pendSel=false,noExtra=false;
+var WXD=LS.get('pv.wx3',{}),DEMO=false,netErr='',loading=false,pendSel=false,noExtra=false;
 var WEB=/\.github\.io$/.test(location.hostname),LIVE_ONLY=WEB||location.hostname==='localhost';
 if(!WXD||typeof WXD!=='object')WXD={};
 var API='https://api.open-meteo.com/v1/forecast';
@@ -231,8 +231,14 @@ var CAPE_LO=300,CAPE_HI=1000; // J/kg: sub LO aer stabil, peste HI risc de furtu
 function instab(c){return c==null?'—':c<CAPE_LO?'aer stabil':c<CAPE_HI?'ceva instabilitate':'risc de furtuni în zonă';}
 var COL={green:'var(--green)',yellow:'var(--amber)',red:'var(--red)',night:'rgba(255,255,255,.4)',none:'rgba(255,255,255,.4)'};
 var LVW={green:'se zboară',yellow:'la limită',red:'nu se zboară',night:'noapte',none:'fără date'};
-var TW=['','slabă','medie','bună'],TN={'slabă':1,'medie':2,'bună':3};
+var TW=['aproape deloc','slabă','medie','bună'],TN={'aproape deloc':0,'slabă':1,'medie':2,'bună':3};
 var DS=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'],DL=['D','L','M','M','J','V','S'];
+/* termica: viteza de convecție (w*) din căldura solului și înălțimea stratului de aer. Aceeași regulă ca în 3d.html; fără aceste date o estimez din soare */
+function thermLv(rad,hf,blh,tc,rain){
+  if(rain>=0.1)return 0;
+  var H=hf==null?rad*0.25-20:-hf,z=blh==null?250+rad*1.6:blh,w=H>5&&z>80?Math.pow(9.81/(273+(tc==null?10:tc))*H/1150*z,1/3):0;
+  return w<0.5?0:w<1.1?1:w<1.8?2:3;
+}
 function therm(h){return (h>=12&&h<=16)?'bună':(h>=10&&h<=18)?'medie':'slabă';}
 
 /* ---------- date de exemplu (doar în previzualizare, când vremea nu se poate descărca) ---------- */
@@ -260,7 +266,8 @@ function pack(o){
     var spd=H.wind_speed_10m?H.wind_speed_10m[i]:null;if(spd==null)continue;
     var g=H.wind_gusts_10m&&H.wind_gusts_10m[i]!=null?H.wind_gusts_10m[i]:spd;
     var rain=(H.precipitation&&H.precipitation[i])||0,rad=H.shortwave_radiation?H.shortwave_radiation[i]:null;
-    var th=rad==null?TN[therm(h)]:rain>=0.1?1:rad>=450?3:rad>=220?2:1;
+    var at=function(k){return H[k]&&H[k][i]!=null?H[k][i]:null;},hf=at('sensible_heat_flux');
+    var th=rad==null&&hf==null?TN[therm(h)]:thermLv(rad||0,hf,at('boundary_layer_height'),at('temperature_2m'),rain);
     (days[ds]=days[ds]||[]).push({h:h,spd:Math.round(spd),gust:Math.max(Math.round(g),Math.round(spd)),dir:Math.round((H.wind_direction_10m&&H.wind_direction_10m[i])||0),rain:Math.round(rain*10)/10,code:(H.weather_code&&H.weather_code[i])||0,th:th,
       tc:H.temperature_2m&&H.temperature_2m[i]!=null?Math.round(H.temperature_2m[i]):null,cape:H.cape&&H.cape[i]!=null?Math.round(H.cape[i]):null});
   }
@@ -269,7 +276,7 @@ function pack(o){
 function saveCache(){
   var keep={},ids=Object.keys(WXD).sort(function(a,b){return WXD[b].t-WXD[a].t;}),extra=0;
   ids.forEach(function(id){var fav=FAV.indexOf(+id)>-1||+id===featured;if(fav||extra++<12)keep[id]=WXD[id];});
-  WXD=keep;LS.set('pv.wx2',WXD);
+  WXD=keep;LS.set('pv.wx3',WXD);
 }
 function refresh(ids,force){
   if(DEMO||loading)return;
@@ -283,7 +290,7 @@ function refresh(ids,force){
       '&hourly='+vars+'&forecast_days=7&timezone=auto&wind_speed_unit=kmh';
     return fetch(url).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&j.error)){var e=new Error((j&&j.reason)||('HTTP '+r.status));e.api=true;throw e;}return j;});});
   }
-  (noExtra?get(BASE):get(BASE+',temperature_2m,cape').catch(function(e){if(!e.api)throw e;noExtra=true;return get(BASE);}))
+  (noExtra?get(BASE):get(BASE+',temperature_2m,cape,boundary_layer_height,sensible_heat_flux').catch(function(e){if(!e.api)throw e;noExtra=true;return get(BASE);}))
   .then(function(j){var arr=Array.isArray(j)?j:[j];arr.forEach(function(o,i){if(ids[i]!=null&&o&&o.hourly)WXD[ids[i]]=pack(o);});netErr='';saveCache();})
   .catch(function(e){netErr=String((e&&e.message)||e||'eroare');
     if(!Object.keys(WXD).length&&!LIVE_ONLY){DEMO=true;}})
@@ -358,7 +365,7 @@ function shortName(s){return s.name.split(' / ')[0];}
 function show(){var h=view==='home';document.body.classList.toggle('site',!h);$('hd').style.display=h?'':'none';$('top').style.display=h?'none':'flex';$('main').style.display=h?'none':'';$('homeBox').style.display=h?'':'none';document.querySelector('.hero').style.height=h?'38vh':'24vh';}
 function uiMode(){$('testBox').style.display=DEMO?'':'none';
   $('note').innerHTML=DEMO?'Previzualizare: aici vremea nu se poate descărca, așa că vântul de „acum" îl pui tu din „Vânt de test", iar orele și zilele următoare sunt exemplu. În aplicația instalată vin automat din Open-Meteo. Decizia de a decola e a pilotului.'
-    :'Prognoză: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), vânt la 10 m deasupra solului. Rampe: paraglidingspots.com, de confirmat cu clubul. Termica e o estimare după soare, iar instabilitatea e pe zonă, nu pe rampă. Aplicația ajută la planificare; decizia de a decola e a pilotului.';}
+    :'Prognoză: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), vânt la 10 m deasupra solului. Rampe: paraglidingspots.com, de confirmat cu clubul. Termica e o estimare după căldura solului și stratul de aer, iar instabilitatea e pe zonă, nu pe rampă. Aplicația ajută la planificare; decizia de a decola e a pilotului.';}
 function status(){
   var el=$('status');if(DEMO){el.innerHTML='';return;}
   if(loading){el.textContent='Se actualizează prognoza…';return;}
@@ -419,7 +426,7 @@ function render(mode){
   var sub=dayLabel(day,off)+'  ·  '+(tier===0?(day||(!DEMO&&hrs.length>1)?wtx:head):tier===1?'orientativ':'tendință');
   var IW='<span class="ico" style="background:rgba(47,201,184,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/></svg></span>';
   var IT='<span class="ico" style="background:rgba(255,150,70,.4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M7 14c-2-3 2-4 0-8M12 14c-2-3 2-4 0-8M17 14c-2-3 2-4 0-8M4 19h16"/></svg></span>';
-  var tnote=DEMO?'estimare, exemplu':'estimare după soare';
+  var tnote=DEMO?'estimare, exemplu':'estimare din prognoză';
   var act=mode==='page'||mode==='hour',bad=(act&&v.lvl==='red')?(S.lv[ix].bad||{}):{};
   var pW=bad.wind?' pulse':'',pR=(bad.rain||(bad.storm&&wx.cape==null&&wx.tc==null))?' pulse':'',pD=bad.dir?' pulse':'',pS=bad.storm?' pulse':'',pB=(act&&v.lvl==='red')?' pulse':'';
   var h='<h1>Condiții de zbor</h1><p class="sub">'+sub+'</p>'+strip;
@@ -427,13 +434,13 @@ function render(mode){
       '<div class="tile g'+pW+'"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
         '<b>'+wx.spd+'<i> km/h</i></b>'+spark(spds,'#4fe3d2',sel)+'<div class="ft">rafale '+wx.gust+' km/h</div></div>'+
       '<div class="tile g'+pR+'"><div class="top">'+IT+'<span>Termică</span></div>'+
-        '<b>'+wx.therm+'</b>'+spark(tnum,'#ffa04d',sel)+'<div class="ft">'+(wx.rain>=0.1?'ploaie '+wx.rain+' mm/h':tnote)+'</div></div>'+
+        '<b'+(wx.therm.length>6?' class="rng"':'')+'>'+wx.therm+'</b>'+spark(tnum,'#ffa04d',sel)+'<div class="ft">'+(wx.rain>=0.1?'ploaie '+wx.rain+' mm/h':tnote)+'</div></div>'+
     '</div>';
   if(tier===1)h+='<div class="duo">'+
       '<div class="tile g'+pW+'"><div class="top">'+IW+'<span>Vânt · '+compass(wx.dir)+'</span></div>'+
         '<b class="rng">'+(mn===mx?mn:mn+'–'+mx)+'<i> km/h</i></b>'+spark(spds,'#4fe3d2',ix)+'<div class="ft">rafale până la '+mg+' km/h</div></div>'+
       '<div class="tile g'+pR+'"><div class="top">'+IT+'<span>Termică</span></div>'+
-        '<b class="rng">'+TW[Math.max.apply(null,tnum)]+'</b>'+spark(tnum,'#ffa04d',ix)+'<div class="ft">'+(mr>=0.5?'ploaie în unele ore':'cel mai bun moment')+'</div></div>'+
+        '<b class="rng">'+TW[Math.max.apply(null,tnum)]+'</b>'+spark(tnum,'#ffa04d',ix)+'<div class="ft">'+(mr>=0.5?'ploaie în unele ore':Math.max.apply(null,tnum)?'cel mai bun moment':'toată ziua')+'</div></div>'+
     '</div>';
   if(tier===2){word=v.lvl==='green'?'Pare zburabil':v.lvl==='yellow'?'Pare la limită':v.why==='rain'?'Pare ploios':v.why==='dir'?'Pare direcție greșită':'Pare prea tare';}
   var rtx=tier===0?v.txt+' · '+wx.lab:tier===1?(S.win?wtx:v.txt)+' · orientativ':'tendință, nu verdict';
