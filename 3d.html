@@ -41,6 +41,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #term{margin:4px 0 0;color:var(--soft);font-size:14px}
 #air,.tg{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:0;background:none;border:0;text-align:left;font-size:14px}
 #air i{flex:none;width:14px;height:14px;border-radius:4px}#air span,.tg span{flex:1}#air b,.tg b{flex:none;border:1px solid var(--line);border-radius:14px;padding:5px 11px;font-size:13px}
+#fold{display:block;margin:-6px auto 2px;min-height:36px;padding:4px 16px;background:none;border:0;color:var(--soft);font-size:13px}
+.small #days,.small #why,.small #air,.small .tg,.small #fine,.small .go #orb,.small .go #back{display:none}
 .go{display:flex;gap:8px;margin-top:12px}
 .go button{height:50px;border-radius:18px;font-weight:700;border:1px solid var(--line);background:rgba(255,255,255,.14)}
 #fly{flex:1;background:linear-gradient(100deg,#2fc9b8,#3ddc84);color:#06241f;border:0}
@@ -167,31 +169,32 @@ const face=s=>{const a=arcs(s.orient);return a==='all'||!a?null:(a[0].s+a[0].sp/
 function open(id){if(WX[id]?.err)delete WX[id];cur=byId[id];day=hour=tl=0;orbit=playing=false;$('q').value='';$('q').blur();$('res').textContent='';seed();
   pin?.remove();const el=document.createElement('div');el.className='pin';pin=new maplibregl.Marker({element:el,opacityWhenCovered:'1'}).setLngLat([cur.lng,cur.lat]).addTo(map);
   if(WX[id]?.days)firstDay();map.setFilter('ramps',['!=',['get','id'],id]);card();look();load([id]);field()}
-function look(ms=3500){const f=face(cur)??wx()?.dir??180;map.flyTo({center:[cur.lng,cur.lat],zoom:14,pitch:70,bearing:f+180+25,duration:ms,padding:{bottom:innerHeight*.3,top:0,left:0,right:0}})}
+function look(ms=3500,z=14){const f=face(cur)??wx()?.dir??180;map.flyTo({center:[cur.lng,cur.lat],zoom:z,pitch:70,bearing:f+180+25,duration:ms,padding:{bottom:innerHeight*(small?.12:.3),top:0,left:0,right:0}})}
 /* ---- bara de timp ---- */
-let air3=true,kkOn=false;
+let air3=true,kkOn=false,small=false;
 const track=H=>'linear-gradient(90deg,'+H.map((o,i)=>{const c=COL[verdict(cur,o).l],n=H.length-1||1;return c+' '+Math.max(0,(i-.5)/n*100)+'%,'+c+' '+Math.min(100,(i+.5)/n*100)+'%'}).join(',')+')';
 function setT(v){tl=v;const h=Math.round(v),ch=h!==hour;hour=h;label();zone();if(ch){const x=wx(),p=verdict(cur,x),e=document.querySelector('#card .pill');if(e){e.textContent=WORD[p.l];e.style.setProperty('--c',COL[p.l])}pin?.getElement().style.setProperty('--c',COL[p.l])}}
 function label(){const x=wx();if(!x||!$('now'))return;const w=wxt(),m=Math.round(w.h*60/10)*10,v=verdict(cur,x);
   $('now').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
-  $('why').textContent='Vânt din '+compass(w.dir)+', '+Math.round(w.spd)+' km/h, rafale '+Math.round(w.gust)+'. '+v.t[0].toUpperCase()+v.t.slice(1)+'.';const ws=wstar(w);$('term').textContent='Termică '+tword(ws)+(ws<.5?'.':', urcări de cam '+(ws*.9).toFixed(1).replace('.',',')+' m/s, până la '+Math.round(plaf(w)/50)*50+' m peste sol.')}
+  $('why').textContent='Vânt din '+compass(w.dir)+', '+Math.round(w.spd)+' km/h, rafale '+Math.round(w.gust)+'. '+v.t[0].toUpperCase()+v.t.slice(1)+'.';const W=vara(w),ws=wstar(W);$('term').textContent=(vz?'Exemplu, nu prognoza: termică ':'Termică ')+tword(ws)+(ws<.5?': soarele nu încălzește destul la ora asta.':', urcări de cam '+(ws*.9).toFixed(1).replace('.',',')+' m/s, până la '+Math.round(plaf(W)/50)*50+' m peste sol.')}
 let pl=0;setInterval(()=>{const t=performance.now(),d=Math.min(.3,(t-pl)/1e3);pl=t;if(!playing||flying||!cur)return;const n=hours().length-1;if(tl>=n){playing=false;$('play')&&($('play').textContent='►');return}
   setT(Math.min(n,tl+d*.7));if($('t'))$('t').value=tl},60);
 function card(){const c=$('card');
-  if(!cur){c.innerHTML='<p id="hint"><b>'+SITES.length+' de rampe în 3D.</b> Atinge un punct sau caută după nume. Culoarea arată verdictul din prima zi cu prognoză, la prânz; alb înseamnă că vremea nu e încărcată încă.</p>';return}
+  if(!cur){c.classList.remove('small');c.innerHTML='<p id="hint"><b>'+SITES.length+' de rampe în 3D.</b> Atinge un punct sau caută după nume. Culoarea arată verdictul din prima zi cu prognoză, la prânz; alb înseamnă că vremea nu e încărcată încă.</p>';return}
   const W=WX[cur.id],H=hours(),x=wx(),v=x&&verdict(cur,x);pin?.getElement().style.setProperty('--c',v?COL[v.l]:'#fff');
   const dn=(d,i)=>new Date(d[0]+'T12:00').toLocaleDateString('ro-RO',{weekday:'short',day:'numeric'});
-    c.innerHTML='<div class="hd"><div><b>'+esc(cur.name)+'</b><span>'+(cur.orient?'Merge cu vânt din '+esc(ro(cur.orient)):'Orientare de confirmat')+(cur.alt?' · '+cur.alt+' m':'')+'</span></div>'+(v?'<span class="pill" style="--c:'+COL[v.l]+'">'+WORD[v.l]+'</span>':'')+'</div>'+
+    c.innerHTML='<button id="fold" aria-expanded="'+!small+'">'+(small?'▴ Detalii':'▾ Restrânge')+'</button><div class="hd"><div><b>'+esc(cur.name)+'</b><span>'+(cur.orient?'Merge cu vânt din '+esc(ro(cur.orient)):'Orientare de confirmat')+(cur.alt?' · '+cur.alt+' m':'')+'</span></div>'+(v?'<span class="pill" style="--c:'+COL[v.l]+'">'+WORD[v.l]+'</span>':'')+'</div>'+
    (W?.days?'<div id="days">'+W.days.map((d,i)=>'<button data-i="'+i+'"'+(i===day?' class="on"':'')+(d[1].length?'':' disabled style="opacity:.45"')+'>'+dn(d,i)+'</button>').join('')+'</div>'+
      (x?'<div id="tl"><button id="play" aria-label="Derulează ziua">'+(playing?'❚❚':'►')+'</button><div><div id="tm"><span>'+H[0].h+':00</span><b id="now"></b><span>'+H.at(-1).h+':00</span></div><input id="t" type="range" min="0" max="'+(H.length-1)+'" step="any" value="'+tl+'" aria-label="Ora" style="--tr:'+track(H)+'"></div></div><p id="why"></p><p id="term"></p>'+
-       '<button id="air" aria-pressed="'+air3+'"><i style="background:#ff9a3d"></i><span>aerul urcă</span><i style="background:#4b8dff"></i><span>coboară</span><b>'+(air3?'Ascunde':'Arată')+'</b></button>'+(KK?'<button id="kkb" class="tg" aria-pressed="'+kkOn+'"><span>Termice din zboruri reale (kk7)</span><b>'+(kkOn?'Ascunde':'Arată')+'</b></button>':''):''):'<p id="why">'+(W?.err?'Prognoza nu s-a putut descărca. Atinge din nou rampa ca să reîncerci.':'Se încarcă prognoza…')+'</p>')+
+       '<button id="air" aria-pressed="'+air3+'"><i style="background:#ff9a3d"></i><span>aerul urcă</span><i style="background:#4b8dff"></i><span>coboară</span><b>'+(air3?'Ascunde':'Arată')+'</b></button>'+'<button id="vzb" class="tg" aria-pressed="'+vz+'"><span>Exemplu: termice de vară</span><b>'+(vz?'Oprește':'Pornește')+'</b></button>'+(KK?'<button id="kkb" class="tg" aria-pressed="'+kkOn+'"><span>Termice din zboruri reale (kk7)</span><b>'+(kkOn?'Ascunde':'Arată')+'</b></button>':''):''):'<p id="why">'+(W?.err?'Prognoza nu s-a putut descărca. Atinge din nou rampa ca să reîncerci.':'Se încarcă prognoza…')+'</p>')+
    '<div class="go"><button id="fly"'+(x?'':' disabled style="opacity:.5"')+'>Zboară de aici</button><button id="orb">'+(orbit?'Oprește rotirea':'Rotește')+'</button><button id="back">Harta</button></div><p id="fine">Vântul e prognoză. Curgerea pe relief, urcările și zborul sunt estimate, nu ajută la decizia de decolare.</p>';
   if($('days'))$('days').onclick=e=>{const b=e.target.closest('button');if(b){playing=false;day=+b.dataset.i;midHour();seed();card()}};
   if($('t')){$('t').oninput=()=>{playing=false;$('play').textContent='►';setT(+$('t').value)};
     $('play').onclick=()=>{playing=!playing;if(playing&&tl>=hours().length-1.01)tl=0;$('play').textContent=playing?'❚❚':'►'};
-    if($('kkb'))$('kkb').onclick=()=>{kkOn=!kkOn;if(!map.getSource('kk')){map.addSource('kk',{type:'raster',tiles:[KK],scheme:'tms',tileSize:256,maxzoom:12,attribution:'Termice: <a href="https://thermal.kk7.ch">thermal.kk7.ch</a>, CC BY-NC-SA 4.0'});map.addLayer({id:'kk',type:'raster',source:'kk',paint:{'raster-opacity':.7}},'lift')}map.setLayoutProperty('kk','visibility',kkOn?'visible':'none');card()};
+    $('vzb').onclick=()=>{vz=!vz;if(vz){air3=true;small=true;look(1800,12.9)}seed();zone();card()};
+    if($('kkb'))$('kkb').onclick=()=>{kkOn=!kkOn;if(kkOn){small=true;look(1800,12.6)}if(!map.getSource('kk')){map.addSource('kk',{type:'raster',tiles:[KK.replace('https://','kk7://')],scheme:'tms',tileSize:256,maxzoom:12,attribution:'Termice: <a href="https://thermal.kk7.ch">thermal.kk7.ch</a>, CC BY-NC-SA 4.0'});map.addLayer({id:'kk',type:'raster',source:'kk',paint:{'raster-opacity':.85}},'ramps')}map.setLayoutProperty('kk','visibility',kkOn?'visible':'none');card()};
     $('air').onclick=()=>{air3=!air3;zone();card()};label()}
-  $('fly').onclick=takeoff;$('orb').onclick=()=>{orbit=!orbit;card();map.triggerRepaint()};
+  c.classList.toggle('small',small);$('fold').onclick=()=>{small=!small;card()};$('fly').onclick=takeoff;$('orb').onclick=()=>{orbit=!orbit;card();map.triggerRepaint()};
   $('back').onclick=()=>{orbit=playing=false;cur=null;zone();pin?.remove();map.setFilter('ramps',null);card();map.flyTo({center:[25,45.75],zoom:6,pitch:0,bearing:0,duration:2500,padding:{top:0,bottom:0,left:0,right:0}})}}
 const strip=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('q').oninput=()=>{const q=strip($('q').value.trim());$('res').innerHTML=q.length<2?'':SITES.filter(s=>strip(s.name).includes(q)).slice(0,12).map(s=>'<button data-id="'+s.id+'">'+esc(s.name)+'<small>'+(s.orient?'orientare '+esc(ro(s.orient)):'orientare de confirmat')+'</small></button>').join('')||(q.length<2?'':'<button disabled>Nicio rampă găsită</button>')};
@@ -221,7 +224,7 @@ async function field(){const s=cur;G=null;zone();await around(s.lng,s.lat,GR+180
   for(let j=0;j<GN;j++)for(let i=0;i<GN;i++)h[j*GN+i]=elev(s.lng+(i*dx-GR)/kx(s.lat),s.lat+(GR-j*dx)/M)??NaN;
   G={h,dx};const a=GR/kx(s.lat),b=GR/M,src=map.getSource('lift');src?.setCoordinates([[s.lng-a,s.lat+b],[s.lng+a,s.lat+b],[s.lng+a,s.lat-b],[s.lng-a,s.lat-b]]);zone()}
 let tk='';
-function zone(){if(zt)return;zt=setTimeout(()=>{zt=0;if(cur&&!flying){const x=wx(),k=cur.id+'/'+day+'/'+hour+'/'+!!G;if(k!==tk&&G){tk=k;thermals(cur.lng,cur.lat,x)}}if(!map.getLayer('lift'))return;const w=cur&&wxt();if(!w||!G||!air3||w.spd<3){map.setPaintProperty('lift','raster-opacity',0);return}
+function zone(){if(zt)return;zt=setTimeout(()=>{zt=0;if(cur&&!flying){const x=vara(wx()),k=cur.id+'/'+day+'/'+hour+'/'+!!G+vz;if(k!==tk&&G){tk=k;thermals(cur.lng,cur.lat,x)}}if(!map.getLayer('lift'))return;const w=cur&&wxt();if(!w||!G||!air3||w.spd<3){map.setPaintProperty('lift','raster-opacity',0);return}
   const{h,dx}=G,sx=Math.sin(w.dir*RAD),sy=Math.cos(w.dir*RAD),S=w.spd/3.6,g=zc.getContext('2d'),I=g.createImageData(GN,GN),D=I.data;
   const at=(i,j)=>h[Math.max(0,Math.min(GN-1,Math.round(j)))*GN+Math.max(0,Math.min(GN-1,Math.round(i)))];
   for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const e=h[j*GN+i],gx=(at(i+1,j)-at(i-1,j))/(2*dx),gy=(at(i,j-1)-at(i,j+1))/(2*dx);let t=0;
@@ -238,6 +241,8 @@ function rnd(n){return()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^n>>>15,1|n);t=t+
 /* keep: când te muți, termicele din jur rămân unde erau */
 /* w* (Deardorff): viteza de convecție din fluxul de căldură și înălțimea stratului de amestec, ambele din prognoză */
 function wstar(w){if(!w||w.rain>=.1)return 0;const H=w.hf==null?w.rad*.25-20:-w.hf,z=w.blh??250+w.rad*1.6;return H>5&&z>80?Math.cbrt(9.81/(273+(w.tc??10))*H/1150*z):0}
+/* exemplu de vară: schimbă doar căldura, vântul rămâne cel din prognoză */
+let vz=false;const vara=w=>vz&&w?{...w,h:13,rad:780,blh:1500,hf:-190,tc:24,rain:0}:w;
 const plaf=w=>w.blh??250+w.rad*1.6;
 const tword=v=>v<.5?'aproape deloc':v<1.1?'slabă':v<1.8?'medie':'bună';
 function thermals(x,y,w,keep){TH=keep?TH.filter(t=>Math.hypot((t.x-x)*kx(y),(t.y-y)*M)<2600):[];thC=[x,y];const v=wstar(w);if(v<.5)return;const zi=plaf(w),R=rnd(Math.round(x*50)*7919+Math.round(y*50)*31+Math.round(w.h)),az=((w.h-13)*15+180)*RAD,n=Math.max(3,Math.min(14,Math.round(v*6))),C=[];
@@ -249,7 +254,12 @@ const KK=/^https?:$/.test(location.protocol)?'https://thermal.kk7.ch/tiles/therm
 let real=!!KK;const kt=new Map();
 function ktile(x,y){const k=x+'/'+y;let t=kt.get(k);if(t)return t;t={d:null};kt.set(k,t);t.p=fetch(KK.replace('{z}',12).replace('{x}',x).replace('{y}',4095-y)).then(r=>r.ok?r.blob():Promise.reject()).then(createImageBitmap).then(im=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,256,256);t.d=g.getImageData(0,0,256,256).data}).catch(()=>{});return t}
 /* culoarea hărții kk7 (albastru → roșu) în 0…1 */
-function kk(x,y){if(!KK)return 0;const X=(x+180)/360*4096,Y=(1-Math.asinh(Math.tan(y*RAD))/Math.PI)/2*4096,t=ktile(Math.floor(X),Math.floor(Y));if(!t.d)return 0;const i=((Y%1*256|0)*256+(X%1*256|0))*4,a=t.d[i+3]/255;if(a<.1)return 0;const r=t.d[i],g=t.d[i+1],b=t.d[i+2],mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);if(d<12)return 0;let h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;return h>250?1:Math.max(.15,1-h/250)}
+function kv(r,g,b,al){const a=al/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);if(a<.1||d<12)return 0;let h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;return h>250?1:Math.max(.15,1-h/250)}
+function kk(x,y){if(!KK)return 0;const X=(x+180)/360*4096,Y=(1-Math.asinh(Math.tan(y*RAD))/Math.PI)/2*4096,t=ktile(Math.floor(X),Math.floor(Y));if(!t.d)return 0;const i=((Y%1*256|0)*256+(X%1*256|0))*4,D=t.d;return kv(D[i],D[i+1],D[i+2],D[i+3])}
+/* pe pădure albastrul kk7 nu se vede, așa că recolorez: galben = rar, roșu = des */
+maplibregl.addProtocol('kk7',async(q,ab)=>{const r=await fetch(q.url.replace('kk7://','https://'),{signal:ab.signal});if(!r.ok)throw Error('kk7 '+r.status);const im=await createImageBitmap(await r.blob()),c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const I=g.getImageData(0,0,c.width,c.height),D=I.data;
+  for(let i=0;i<D.length;i+=4){const v=kv(D[i],D[i+1],D[i+2],D[i+3]);D[i]=255;D[i+1]=Math.round(238-190*v);D[i+2]=Math.round(60-40*v);D[i+3]=v?Math.round(Math.min(1,D[i+3]/255*1.6)*(185+65*v)):0}
+  g.putImageData(I,0,0);return{data:await(await new Promise(k=>c.toBlob(k))).arrayBuffer()}});
 const lean=(h,w)=>Math.min(1200,h*w.spd/3.6/2.3);
 function inTherm(x,y,z,w){let v=0;for(const t of TH){const h=z-t.g;if(h<0||h>t.top)continue;const l=lean(h,w),r=Math.hypot((x-t.x)*kx(y)+Math.sin(w.dir*RAD)*l,(y-t.y)*M+Math.cos(w.dir*RAD)*l)/t.r,p=Math.min(1,h/70)*Math.min(1,(t.top-h)/120);v+=p*t.w*(r<1?1-r*r:r<1.8?-.35*(1.8-r)/.8:0)}return v}
 
@@ -262,12 +272,12 @@ const LW=Math.min(3,1.1*devicePixelRatio),merc=(x,y)=>maplibregl.MercatorCoordin
 const mk=(gl,v,f)=>{const p=gl.createProgram();for(const[t,c]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);return p};
 const windLayer={id:'wind',type:'custom',renderingMode:'3d',
  onAdd(m,gl){this.p=mk(gl,'uniform mat4 m;uniform vec2 px;attribute vec3 a,b;attribute vec3 k;varying float al;varying float sd;void main(){vec4 A=m*vec4(a,1.),B=m*vec4(b,1.);vec2 d=B.xy/max(B.w,1e-6)-A.xy/max(A.w,1e-6);d/=px;d=length(d)>1e-4?normalize(d):vec2(1.,0.);vec4 q=k.y<.5?A:B;if(A.w<=0.||B.w<=0.){gl_Position=vec4(2.,2.,2.,1.);}else{q.xy+=vec2(-d.y,d.x)*px*k.x*q.w;gl_Position=q;}al=k.z;sd=k.x;}','precision mediump float;uniform vec3 c;varying float al;varying float sd;void main(){float f=al*(1.-.6*abs(sd)/3.);gl_FragColor=vec4(c*f,f);}');
-  this.b=gl.createBuffer();this.arr=new Float32Array(230*TL*6*9)},
- render(gl,args){const w=cur&&(flying?F.w:wxt());if(!w)return;
+  this.b=gl.createBuffer();this.arr=new Float32Array(290*TL*6*9+17*10*7*6*9)},
+ render(gl,args){const w=cur&&(flying?F.w:vara(wxt()));if(!w)return;
   const t=performance.now(),dt=Math.min(.05,(t-(this.t||t))/1e3);this.t=t;
   anchor=flying?{x:F.x+Math.sin(F.hd*RAD)*700/kx(F.y),y:F.y+Math.cos(F.hd*RAD)*700/M,r:1300}:{x:cur.lng,y:cur.lat,r:1700};
   const o=merc(anchor.x,anchor.y),mu=o.meterInMercatorCoordinateUnits(),V=this.arr;let n=0;
-  const line=(T,fade)=>{for(let i=1;i<T.length;i++){const A=T[i-1],B=T[i],a=[(A[0]-o.x)/mu,(A[1]-o.y)/mu,A[2]],b=[(B[0]-o.x)/mu,(B[1]-o.y)/mu,B[2]],f0=fade*(i-1)/T.length,f1=fade*i/T.length;for(const[s,z]of[[-1,0],[1,0],[-1,1],[1,0],[1,1],[-1,1]]){V.set(a,n);V.set(b,n+3);V[n+6]=s*LW;V[n+7]=z;V[n+8]=(z?f1:f0)*.95;n+=9}}};
+  const line=(T,fade,W=LW)=>{for(let i=1;i<T.length;i++){const A=T[i-1],B=T[i],a=[(A[0]-o.x)/mu,(A[1]-o.y)/mu,A[2]],b=[(B[0]-o.x)/mu,(B[1]-o.y)/mu,B[2]],f0=fade*(i-1)/T.length,f1=fade*i/T.length;for(const[s,z]of[[-1,0],[1,0],[-1,1],[1,0],[1,1],[-1,1]]){V.set(a,n);V.set(b,n+3);V[n+6]=s*W;V[n+7]=z;V[n+8]=(z?f1:f0)*.95;n+=9}}};
   const N=w.spd<1?0:flying?Math.round(Q[q].n*.6):Q[q].n;if(parts.length>N)parts.length=N;while(parts.length<N){const p=spawn({});p.life*=Math.random();parts.push(p)}
   const boost=flying?1.5*F.sp:9;
   for(const p of parts){p.life-=dt*30;if(!p.a||--p.k<0){p.a=air(p.x,p.y,w);p.e1=elev(p.x,p.y);p.k=9}const[u,v]=p.a;p.x+=u*dt*boost/kx(p.y);p.y+=v*dt*boost/M;
@@ -275,10 +285,13 @@ const windLayer={id:'wind',type:'custom',renderingMode:'3d',
    const e=p.e1;if(e==null){p.a=null;continue}p.e=p.e==null||!p.t.length?e:p.e+(e-p.e)*.12;
    p.ac=(p.ac||0)+dt;if(p.ac>.15||!p.t.length){p.ac=0;const c=merc(p.x,p.y);p.t.push([c.x,c.y,p.e+p.h]);if(p.t.length>TL)p.t.shift()}
    line(p.t,Math.min(1,p.life/25,(p.max-p.life)/20))}
-  const nw=n/9,H=air3&&TH.length?Math.min(80,TH.length*8):0;if(hot.length>H)hot.length=H;while(hot.length<H)hot.push(heat({}));
+  const nw=n/9,H=air3&&TH.length?Math.min(140,TH.length*14):0;if(hot.length>H)hot.length=H;while(hot.length<H)hot.push(heat({}));
   for(const p of hot){p.life-=dt*20;const T=p.o;p.h+=T.w*dt*(flying?3*F.sp:14);p.f+=dt*1.6;if(p.life<=0||p.h>T.top||!TH.includes(T)){heat(p);continue}
    const l=lean(p.h,w);p.ac=(p.ac||0)+dt;if(p.ac>.12||!p.t.length){p.ac=0;const c=merc(T.x+(Math.cos(p.f)*p.q-Math.sin(w.dir*RAD)*l)/kx(T.y),T.y+(Math.sin(p.f)*p.q-Math.cos(w.dir*RAD)*l)/M);p.t.push([c.x,c.y,T.g+p.h]);if(p.t.length>TL)p.t.shift()}
-   line(p.t,Math.min(1,p.life/20,(p.max-p.life)/15)*.8)}
+   line(p.t,Math.min(1,p.life/20,(p.max-p.life)/15),LW*1.9)}
+  /* coloana fiecărei termice: 10 fire de la sol la plafon, mai vii jos */
+  if(air3)for(const T of TH.slice(0,17)){if(!T.q){T.q=[];for(let i=0;i<10;i++){const a=i*.6283,L=[];for(let j=7;j>=0;j--){const h=T.top*j/7,l=lean(h,w),k=T.r*(.55+.45*Math.min(1,h/250));L.push(null);const c=merc(T.x+(Math.cos(a+h/420)*k-Math.sin(w.dir*RAD)*l)/kx(T.y),T.y+(Math.sin(a+h/420)*k-Math.cos(w.dir*RAD)*l)/M);L[L.length-1]=[c.x,c.y,T.g+h]}T.q.push(L)}}
+   for(const L of T.q)line(L,flying?.5:.62,LW*1.3)}
   if(!n){again();return}
   const mm=args.defaultProjectionData.mainMatrix,R=new Float64Array(16);
   for(let r=0;r<4;r++){R[r]=mm[r]*mu;R[4+r]=mm[4+r]*mu;R[8+r]=mm[8+r]*mu;R[12+r]=mm[r]*o.x+mm[4+r]*o.y+mm[12+r]}
@@ -342,12 +355,12 @@ function vario(t){if(!AC)return;const n=AC.currentTime,v=F.vz;if(!snd||!flying){
 
 /* ---- zborul: model simplificat, scris pentru senzație, nu pentru antrenament ---- */
 let flying=false,F=null,last=0,view=0;const steer={L:0,R:0},HAND=['dragPan','dragRotate','scrollZoom','touchZoomRotate','doubleClickZoom','keyboard','touchPitch'];
-function takeoff(){const w=wxt(),e=elev(cur.lng,cur.lat);if(!w)return;if(e==null){note('Relieful încă se încarcă. Mai încearcă în câteva secunde.');return}
+function takeoff(){const w=vara(wxt()),e=elev(cur.lng,cur.lat);if(!w)return;if(e==null){note('Relieful încă se încarcă. Mai încearcă în câteva secunde.');return}
   orbit=playing=false;map.stop();map.setMaxZoom(22);map.setCenterClampedToGround(false);map.setPadding({top:0,bottom:0,left:0,right:0});pin.getElement().style.display='none';sound();AC?.resume?.();
   const hd=face(cur)??w.dir;
   F={x:cur.lng,y:cur.lat,z:e+22,g:e,hd,ch:hd,bank:0,pit:0,vz:0,dist:0,sx:cur.lng,sy:cur.lat,z0:e,max:0,t:0,w,sp:1,ac:0,br:0,bL:0,bR:0,n1:0,n2:0,gs:0,cz:null};
   thermals(F.x,F.y,w);fN=fT=0;flying=true;last=0;seed();zone();document.body.classList.add('fly');for(const h of HAND)map[h].disable();opts();
-  $('sim').textContent='Ține ‹ sau › ca să virezi. Ține-le pe amândouă ca să frânezi.';setTimeout(()=>{if(flying)$('sim').textContent='Simulare. Aer estimat din prognoză.'},8000);requestAnimationFrame(tick)}
+  $('sim').textContent='Ține ‹ sau › ca să virezi. Ține-le pe amândouă ca să frânezi.';setTimeout(()=>{if(flying)$('sim').textContent=vz?'Exemplu de vară, nu prognoza de azi.':'Simulare. Aer estimat din prognoză.'},8000);requestAnimationFrame(tick)}
 function opts(){$('oT').textContent='Timp ×'+F.sp;$('oC').textContent=view?'Din spate':'Din pilot';$('oS').textContent=snd?'Sunet: da':'Sunet: nu';$('oA').classList.toggle('on',!!F.ac);map.setVerticalFieldOfView(view?82:72)}
 $('oT').onclick=()=>{F.sp=F.sp===1?2:F.sp===2?4:1;opts()};$('oC').onclick=()=>{view=1-view;opts()};$('oA').onclick=()=>{F.ac=1-F.ac;opts()};
 $('oS').onclick=()=>{snd=!snd;try{localStorage.setItem('pv3d.s',snd)}catch{}sound();AC?.resume?.();opts()};
@@ -375,6 +388,9 @@ function tick(t){if(!flying)return;pace(t);const real=Math.min(.05,last?(t-last)
   while(left>1e-4){const d=Math.min(.034,left);agl=step(d);left-=d;if(agl<1.2&&F.t>4){finish();return}}
   aim(real*Math.min(2,F.sp));vario(t);
   if(t-(F.ui||0)>200){F.ui=t;$('hA').textContent=Math.max(0,Math.round(agl));$('hM').textContent=Math.round(F.z);$('hG').textContent=Math.round(F.gs*3.6);$('hV').textContent=((F.vz>0?'+':'')+F.vz.toFixed(1)).replace('.',',').replace('-','−');$('hV').style.color=F.vz>.1?'#ffb35c':F.vz<-2.2?'#8db8ff':'#fff'}
+  if(F.t>8&&t-(F.hi||0)>500){F.hi=t;let b=null,bd=1e9;for(const T of TH){const h=F.z-T.g;if(h<0||h>T.top)continue;const l=lean(h,F.w),dx=(T.x-F.x)*kx(F.y)-Math.sin(F.w.dir*RAD)*l,dy=(T.y-F.y)*M-Math.cos(F.w.dir*RAD)*l,d=Math.hypot(dx,dy);if(d<bd){bd=d;b={dx,dy,r:T.r}}}
+    const p=vz?'Exemplu de vară. ':'';if(b&&air3){const a=((Math.atan2(b.dx,b.dy)/RAD-F.hd+540)%360)-180;$('sim').textContent=p+(bd<b.r?'Ești în termică: ține virajul':'Termică la '+(bd<1000?Math.round(bd/10)*10+' m':(bd/1e3).toFixed(1).replace('.',',')+' km')+(Math.abs(a)<20?', drept în față':Math.abs(a)>150?', în spate':a<0?', în stânga':', în dreapta'))}
+    else $('sim').textContent=vz?'Exemplu de vară, nu prognoza de azi.':'Simulare. Aer estimat din prognoză.'}
   requestAnimationFrame(tick)}
 function finish(stop){flying=false;steer.L=steer.R=0;vario(0);if(vol)vol.gain.setTargetAtTime(0,AC.currentTime,.02);const k=Math.hypot((F.x-F.sx)*kx(F.y),(F.y-F.sy)*M)/1e3,m=$('msg'),n=(x,d=1)=>x.toFixed(d).replace('.',','),soft=F.br>.45&&F.gs<9.5;
   const title=stop?'Zbor oprit':soft?'Aterizare lină':'Ai aterizat',tip=stop||soft?'':'<br>Pentru o aterizare lină, ține ambele frâne chiar înainte de sol.';
