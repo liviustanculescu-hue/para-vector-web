@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f1614">
-<title>Para-Vector 3D</title>
+<title>Para-Vector 3D, simulare</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <style>
 :root{--line:rgba(255,255,255,.34);--soft:rgba(255,255,255,.82);--accent:#2fc9b8;--green:#3ddc84;--amber:#ffc04d;--red:#ff6b5e;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -41,6 +41,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #term{margin:4px 0 0;color:var(--soft);font-size:14px}
 #air,.tg{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:0;background:none;border:0;text-align:left;font-size:14px}
 #air i{flex:none;width:14px;height:14px;border-radius:4px}#air span,.tg span{flex:1}#air b,.tg b{flex:none;border:1px solid var(--line);border-radius:14px;padding:5px 11px;font-size:13px}
+#tag{position:fixed;z-index:2;left:12px;top:calc(68px + var(--st));border-radius:14px;padding:5px 12px;font-size:13px;font-weight:600;pointer-events:none}
+#res:not(:empty){position:relative;z-index:4}
+.fly #tag{display:none}
 #fold{display:block;margin:-6px auto 2px;min-height:36px;padding:4px 16px;background:none;border:0;color:var(--soft);font-size:13px}
 .small #days,.small #why,.small #air,.small .tg,.small #fine,.small .go #orb,.small .go #back{display:none}
 .go{display:flex;gap:8px;margin-top:12px}
@@ -75,6 +78,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 <div id="map"></div>
 <div id="top"><input id="q" class="g" type="search" placeholder="Caută o rampă" aria-label="Caută o rampă" autocomplete="off"><div id="res" class="g"></div></div>
 <section id="card" class="g"><p id="hint">Se încarcă harta…</p></section>
+<div id="tag" class="g">Simulare, nu măsurători</div>
 <div id="hud">
   <div id="num" class="g"><div><b id="hA"></b><span>m peste sol</span></div><div><b id="hM"></b><span>m altitudine</span></div><div><b id="hV"></b><span>m/s vario</span></div><div><b id="hG"></b><span>km/h la sol</span></div></div>
   <div id="opt"><button id="oT" class="g">Timp ×1</button><button id="oC" class="g">Din pilot</button><button id="oS" class="g">Sunet</button><button id="oA" class="g">Accelerat</button></div>
@@ -180,14 +184,14 @@ function label(){const x=wx();if(!x||!$('now'))return;const w=wxt(),m=Math.round
 let pl=0;setInterval(()=>{const t=performance.now(),d=Math.min(.3,(t-pl)/1e3);pl=t;if(!playing||flying||!cur)return;const n=hours().length-1;if(tl>=n){playing=false;$('play')&&($('play').textContent='►');return}
   setT(Math.min(n,tl+d*.7));if($('t'))$('t').value=tl},60);
 function card(){const c=$('card');
-  if(!cur){c.classList.remove('small');c.innerHTML='<p id="hint"><b>'+SITES.length+' de rampe în 3D.</b> Atinge un punct sau caută după nume. Culoarea arată verdictul din prima zi cu prognoză, la prânz; alb înseamnă că vremea nu e încărcată încă.</p>';return}
+  if(!cur){c.classList.remove('small');c.innerHTML='<p id="hint"><b>'+SITES.length+' de rampe, simulare 3D.</b> Atinge un punct sau caută după nume. Culoarea arată verdictul din prima zi cu prognoză, la prânz; alb înseamnă că vremea nu e încărcată încă.</p>';return}
   const W=WX[cur.id],H=hours(),x=wx(),v=x&&verdict(cur,x);pin?.getElement().style.setProperty('--c',v?COL[v.l]:'#fff');
   const dn=(d,i)=>new Date(d[0]+'T12:00').toLocaleDateString('ro-RO',{weekday:'short',day:'numeric'});
     c.innerHTML='<button id="fold" aria-expanded="'+!small+'">'+(small?'▴ Detalii':'▾ Restrânge')+'</button><div class="hd"><div><b>'+esc(cur.name)+'</b><span>'+(cur.orient?'Merge cu vânt din '+esc(ro(cur.orient)):'Orientare de confirmat')+(cur.alt?' · '+cur.alt+' m':'')+'</span></div>'+(v?'<span class="pill" style="--c:'+COL[v.l]+'">'+WORD[v.l]+'</span>':'')+'</div>'+
    (W?.days?'<div id="days">'+W.days.map((d,i)=>'<button data-i="'+i+'"'+(i===day?' class="on"':'')+(d[1].length?'':' disabled style="opacity:.45"')+'>'+dn(d,i)+'</button>').join('')+'</div>'+
      (x?'<div id="tl"><button id="play" aria-label="Derulează ziua">'+(playing?'❚❚':'►')+'</button><div><div id="tm"><span>'+H[0].h+':00</span><b id="now"></b><span>'+H.at(-1).h+':00</span></div><input id="t" type="range" min="0" max="'+(H.length-1)+'" step="any" value="'+tl+'" aria-label="Ora" style="--tr:'+track(H)+'"></div></div><p id="why"></p><p id="term"></p>'+
-       '<button id="air" aria-pressed="'+air3+'"><i style="background:#ff9a3d"></i><span>aerul urcă</span><i style="background:#4b8dff"></i><span>coboară</span><b>'+(air3?'Ascunde':'Arată')+'</b></button>'+'<button id="vzb" class="tg" aria-pressed="'+vz+'"><span>Exemplu: termice de vară</span><b>'+(vz?'Oprește':'Pornește')+'</b></button>'+(KK?'<button id="kkb" class="tg" aria-pressed="'+kkOn+'"><span>Termice din zboruri reale (kk7)</span><b>'+(kkOn?'Ascunde':'Arată')+'</b></button>':''):''):'<p id="why">'+(W?.err?'Prognoza nu s-a putut descărca. Atinge din nou rampa ca să reîncerci.':'Se încarcă prognoza…')+'</p>')+
-   '<div class="go"><button id="fly"'+(x?'':' disabled style="opacity:.5"')+'>Zboară de aici</button><button id="orb">'+(orbit?'Oprește rotirea':'Rotește')+'</button><button id="back">Harta</button></div><p id="fine">Vântul e prognoză. Curgerea pe relief, urcările și zborul sunt estimate, nu ajută la decizia de decolare.</p>';
+       '<button id="air" aria-pressed="'+air3+'"><i style="background:#ff9a3d"></i><span>urcă (simulat)</span><i style="background:#4b8dff"></i><span>coboară (simulat)</span><b>'+(air3?'Ascunde':'Arată')+'</b></button>'+'<button id="vzb" class="tg" aria-pressed="'+vz+'"><span>Exemplu: termice de vară</span><b>'+(vz?'Oprește':'Pornește')+'</b></button>'+(KK?'<button id="kkb" class="tg" aria-pressed="'+kkOn+'"><span>Termice din zboruri reale (kk7)</span><b>'+(kkOn?'Ascunde':'Arată')+'</b></button>':''):''):'<p id="why">'+(W?.err?'Prognoza nu s-a putut descărca. Atinge din nou rampa ca să reîncerci.':'Se încarcă prognoza…')+'</p>')+
+   '<div class="go"><button id="fly"'+(x?'':' disabled style="opacity:.5"')+'>Zboară de aici</button><button id="orb">'+(orbit?'Oprește rotirea':'Rotește')+'</button><button id="back">Harta</button></div><p id="fine">Vântul e prognoză. Zonele colorate, termicele și zborul sunt o simulare neverificată. Unde nu e culoare nu înseamnă că e sigur. Nu decide decolarea după ele.</p>';
   if($('days'))$('days').onclick=e=>{const b=e.target.closest('button');if(b){playing=false;day=+b.dataset.i;midHour();seed();card()}};
   if($('t')){$('t').oninput=()=>{playing=false;$('play').textContent='►';setT(+$('t').value)};
     $('play').onclick=()=>{playing=!playing;if(playing&&tl>=hours().length-1.01)tl=0;$('play').textContent=playing?'❚❚':'►'};
@@ -360,7 +364,7 @@ function takeoff(){const w=vara(wxt()),e=elev(cur.lng,cur.lat);if(!w)return;if(e
   const hd=face(cur)??w.dir;
   F={x:cur.lng,y:cur.lat,z:e+22,g:e,hd,ch:hd,bank:0,pit:0,vz:0,dist:0,sx:cur.lng,sy:cur.lat,z0:e,max:0,t:0,w,sp:1,ac:0,br:0,bL:0,bR:0,n1:0,n2:0,gs:0,cz:null};
   thermals(F.x,F.y,w);fN=fT=0;flying=true;last=0;seed();zone();document.body.classList.add('fly');for(const h of HAND)map[h].disable();opts();
-  $('sim').textContent='Ține ‹ sau › ca să virezi. Ține-le pe amândouă ca să frânezi.';setTimeout(()=>{if(flying)$('sim').textContent=vz?'Exemplu de vară, nu prognoza de azi.':'Simulare. Aer estimat din prognoză.'},8000);requestAnimationFrame(tick)}
+  $('sim').textContent='Ține ‹ sau › ca să virezi. Ține-le pe amândouă ca să frânezi.';setTimeout(()=>{if(flying)$('sim').textContent=vz?'Simulare de vară, nu prognoza de azi.':'Simulare. Aer estimat, nu măsurat.'},8000);requestAnimationFrame(tick)}
 function opts(){$('oT').textContent='Timp ×'+F.sp;$('oC').textContent=view?'Din spate':'Din pilot';$('oS').textContent=snd?'Sunet: da':'Sunet: nu';$('oA').classList.toggle('on',!!F.ac);map.setVerticalFieldOfView(view?82:72)}
 $('oT').onclick=()=>{F.sp=F.sp===1?2:F.sp===2?4:1;opts()};$('oC').onclick=()=>{view=1-view;opts()};$('oA').onclick=()=>{F.ac=1-F.ac;opts()};
 $('oS').onclick=()=>{snd=!snd;try{localStorage.setItem('pv3d.s',snd)}catch{}sound();AC?.resume?.();opts()};
@@ -389,8 +393,8 @@ function tick(t){if(!flying)return;pace(t);const real=Math.min(.05,last?(t-last)
   aim(real*Math.min(2,F.sp));vario(t);
   if(t-(F.ui||0)>200){F.ui=t;$('hA').textContent=Math.max(0,Math.round(agl));$('hM').textContent=Math.round(F.z);$('hG').textContent=Math.round(F.gs*3.6);$('hV').textContent=((F.vz>0?'+':'')+F.vz.toFixed(1)).replace('.',',').replace('-','−');$('hV').style.color=F.vz>.1?'#ffb35c':F.vz<-2.2?'#8db8ff':'#fff'}
   if(F.t>8&&t-(F.hi||0)>500){F.hi=t;let b=null,bd=1e9;for(const T of TH){const h=F.z-T.g;if(h<0||h>T.top)continue;const l=lean(h,F.w),dx=(T.x-F.x)*kx(F.y)-Math.sin(F.w.dir*RAD)*l,dy=(T.y-F.y)*M-Math.cos(F.w.dir*RAD)*l,d=Math.hypot(dx,dy);if(d<bd){bd=d;b={dx,dy,r:T.r}}}
-    const p=vz?'Exemplu de vară. ':'';if(b&&air3){const a=((Math.atan2(b.dx,b.dy)/RAD-F.hd+540)%360)-180;$('sim').textContent=p+(bd<b.r?'Ești în termică: ține virajul':'Termică la '+(bd<1000?Math.round(bd/10)*10+' m':(bd/1e3).toFixed(1).replace('.',',')+' km')+(Math.abs(a)<20?', drept în față':Math.abs(a)>150?', în spate':a<0?', în stânga':', în dreapta'))}
-    else $('sim').textContent=vz?'Exemplu de vară, nu prognoza de azi.':'Simulare. Aer estimat din prognoză.'}
+    const p=vz?'Simulare de vară. ':'Simulare. ';if(b&&air3){const a=((Math.atan2(b.dx,b.dy)/RAD-F.hd+540)%360)-180;$('sim').textContent=p+(bd<b.r?'Ești în termică: ține virajul':'Termică la '+(bd<1000?Math.round(bd/10)*10+' m':(bd/1e3).toFixed(1).replace('.',',')+' km')+(Math.abs(a)<20?', drept în față':Math.abs(a)>150?', în spate':a<0?', în stânga':', în dreapta'))}
+    else $('sim').textContent=vz?'Simulare de vară, nu prognoza de azi.':'Simulare. Aer estimat, nu măsurat.'}
   requestAnimationFrame(tick)}
 function finish(stop){flying=false;steer.L=steer.R=0;vario(0);if(vol)vol.gain.setTargetAtTime(0,AC.currentTime,.02);const k=Math.hypot((F.x-F.sx)*kx(F.y),(F.y-F.sy)*M)/1e3,m=$('msg'),n=(x,d=1)=>x.toFixed(d).replace('.',','),soft=F.br>.45&&F.gs<9.5;
   const title=stop?'Zbor oprit':soft?'Aterizare lină':'Ai aterizat',tip=stop||soft?'':'<br>Pentru o aterizare lină, ține ambele frâne chiar înainte de sol.';
