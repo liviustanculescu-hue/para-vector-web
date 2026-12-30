@@ -59,6 +59,8 @@
   .hours.days .dd{width:9px;height:9px;margin-right:4px}
   .dd{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:-1px}
   .dd.ring{background:none;border:2px solid var(--c)}
+  .sim3{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+  .sim3 span{flex:1}.sim3 b{display:block;font-size:17px;margin-bottom:2px}.sim3 i{font-style:normal;font-size:28px;line-height:1}
   .wk{display:flex;gap:1px;margin-top:9px}
   .wk i{font-style:normal;width:28px;text-align:center;padding:2px 0 3px;border-radius:9px}
   .wk i.td{background:rgba(255,255,255,.16)}
@@ -386,6 +388,7 @@ function render(mode){
   var off=siteOff(s),S=daySum(s,day),hrs=S.hrs,tier=day<2?0:day<4?1:2,main=$('main');
   var det='';if(s.rating)det+='Dificultate '+s.rating+'/6';if(s.use)det+=(det?' · ':'')+esc(s.use);if(s.record)det+=(det?' · ':'')+'record '+s.record+' km';
   var detBox=(det||s.link||s.name!==shortName(s))?'<div class="box g"><span class="k">Detalii rampă</span>'+esc(s.name)+(s.orient?'<br>Orientare: '+esc(ro(s.orient)):'')+(det?'<br>'+det:'')+(s.link?'<br><a href="'+esc(s.link)+'" target="_blank" rel="noopener">Mai multe ›</a>':'')+'</div>':'';
+  if(WEB)detBox='<a class="box g sim3" href="3d.html#'+s.id+'-'+(day<3?day:0)+'"><span><b>Simulare 3D</b>Vântul pe relief și zbor de probă. Nu sunt măsurători.</span><i>›</i></a>'+detBox;
   var strip='<div class="hours g days" id="days">'+[0,1,2,3,4,5,6].map(function(d){var l=d===day?S.lvl:daySum(s,d).lvl,dt=dayDate(d,off);
       return '<button data-d="'+d+'"'+(d===day?' class="on"':'')+' aria-label="'+dayLabel(d,off)+': '+(d>3?'tendință, ':'')+LVW[l]+'"><small>'+(d?DS[dt.getUTCDay()]:'Azi')+'</small><span><em class="dd'+(d>3?' ring':'')+'" style="--c:'+COL[l]+'"></em>'+dt.getUTCDate()+'</span></button>';}).join('')+'</div>';
   function bindDays(){var dz=$('days');if(dz)dz.querySelectorAll('button').forEach(function(el){el.onclick=function(){openDay(+el.getAttribute('data-d'));render('hour');};});}

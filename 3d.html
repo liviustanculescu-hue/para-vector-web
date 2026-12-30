@@ -41,7 +41,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #term{margin:4px 0 0;color:var(--soft);font-size:14px}
 #air,.tg{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:0;background:none;border:0;text-align:left;font-size:14px}
 #air i{flex:none;width:14px;height:14px;border-radius:4px}#air span,.tg span{flex:1}#air b,.tg b{flex:none;border:1px solid var(--line);border-radius:14px;padding:5px 11px;font-size:13px}
-#tag{position:fixed;z-index:2;left:12px;top:calc(68px + var(--st));border-radius:14px;padding:5px 12px;font-size:13px;font-weight:600;pointer-events:none}
+#tag{position:fixed;z-index:2;left:max(12px,50vw - 268px);top:calc(68px + var(--st));display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;pointer-events:none}
+#tag>*{border-radius:18px;padding:5px 12px}#tag a{color:#fff;text-decoration:none;pointer-events:auto;padding:11px 14px}#tag a[hidden]{display:none}
 #res:not(:empty){position:relative;z-index:4}
 .fly #tag{display:none}
 #fold{display:block;margin:-6px auto 2px;min-height:36px;padding:4px 16px;background:none;border:0;color:var(--soft);font-size:13px}
@@ -78,7 +79,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 <div id="map"></div>
 <div id="top"><input id="q" class="g" type="search" placeholder="Caută o rampă" aria-label="Caută o rampă" autocomplete="off"><div id="res" class="g"></div></div>
 <section id="card" class="g"><p id="hint">Se încarcă harta…</p></section>
-<div id="tag" class="g">Simulare, nu măsurători</div>
+<div id="tag"><a id="pv" class="g" href="./" hidden>‹ Para-Vector</a><span class="g">Simulare, nu măsurători</span></div>
 <div id="hud">
   <div id="num" class="g"><div><b id="hA"></b><span>m peste sol</span></div><div><b id="hM"></b><span>m altitudine</span></div><div><b id="hV"></b><span>m/s vario</span></div><div><b id="hG"></b><span>km/h la sol</span></div></div>
   <div id="opt"><button id="oT" class="g">Timp ×1</button><button id="oC" class="g">Din pilot</button><button id="oS" class="g">Sunet</button><button id="oA" class="g">Accelerat</button></div>
@@ -116,7 +117,9 @@ function verdict(s,x){const b=x.spd,g=x.gust,sp=Math.max(0,g-b),dc=dirClass(x.di
   return{l,t}}
 const COL={green:'#3ddc84',yellow:'#ffc04d',red:'#ff6b5e',none:'#ffffff'},WORD={green:'Se zboară',yellow:'La limită',red:'Nu se zboară'};
 /* ---- prognoza ---- */
-const WX={},busy=new Set();let cur=null,day=0,hour=0,tl=0,playing=false;
+const WX={},busy=new Set();/* venit din Para-Vector: 3d.html#rampă-zi, același format ca în aplicație */
+const from=/^#(\d+)(?:-(\d))?$/.exec(location.hash);let want=from&&from[2]?+from[2]:null;
+let cur=null,day=0,hour=0,tl=0,playing=false;
 async function load(ids){ids=ids.filter(i=>!busy.has(i)&&(!WX[i]||Date.now()-WX[i].t>18e5)).slice(0,40);if(!ids.length)return;ids.forEach(i=>busy.add(i));
   try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+ids.map(i=>byId[i].lat)+'&longitude='+ids.map(i=>byId[i].lng)+'&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,weather_code,is_day,cape,shortwave_radiation,boundary_layer_height,sensible_heat_flux,temperature_2m&forecast_days=3&timezone=auto&wind_speed_unit=kmh');
     if(!r.ok)throw Error('HTTP '+r.status);const j=[].concat(await r.json());
@@ -131,7 +134,7 @@ const hours=()=>WX[cur?.id]?.days?.[day]?.[1]||[],wx=()=>hours()[hour];
 /* vremea dintre două ore, ca derularea să curgă */
 function wxt(){const h=hours(),a=h[Math.floor(tl)],b=h[Math.ceil(tl)];if(!a||!b||a===b)return a||b;const f=tl%1,m=k=>a[k]+(b[k]-a[k])*f,X=w=>w.spd*Math.sin(w.dir*RAD),Y=w=>w.spd*Math.cos(w.dir*RAD);
   return{...(f<.5?a:b),h:m('h'),spd:m('spd'),gust:m('gust'),rad:m('rad'),blh:a.blh==null||b.blh==null?null:m('blh'),hf:a.hf==null||b.hf==null?null:m('hf'),dir:(Math.atan2(X(a)*(1-f)+X(b)*f,Y(a)*(1-f)+Y(b)*f)/RAD+360)%360}}
-function firstDay(){const D=WX[cur.id]?.days;if(!D)return;day=Math.max(0,D.findIndex(d=>d[1].length));midHour()}
+function firstDay(){const D=WX[cur.id]?.days;if(!D)return;day=want!=null&&D[want]?.[1].length?want:Math.max(0,D.findIndex(d=>d[1].length));want=null;midHour()}
 function midHour(){const h=hours();tl=hour=Math.max(0,h.findIndex(x=>x.h>=(day?12:0)));zone()}
 /* ---- harta ---- */
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',DEM='https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
@@ -158,7 +161,7 @@ let tileErr=false;map.on('error',e=>{if(e.sourceId==='dem'&&!tileErr){tileErr=tr
 function note(t){const f=$('fine');if(f)f.textContent=t}
 function paint(){const D=map.getSource('ramps');if(!D)return;
   D.setData({type:'FeatureCollection',features:SITES.map(s=>{const h=WX[s.id]?.days?.find(d=>d[1].length)?.[1],x=h&&(h.find(x=>x.h>=12)||h[0]);return{type:'Feature',properties:{id:s.id,c:x?COL[verdict(s,x).l]:COL.none},geometry:{type:'Point',coordinates:[s.lng,s.lat]}}})})}
-map.on('load',()=>{map.setTerrain({source:'dem',exaggeration:1});sharp();map.setCenterClampedToGround(true);paint();map.addLayer(windLayer);map.addLayer(wingLayer);map.setPaintProperty('lift','raster-opacity',0);card();
+map.on('load',()=>{map.setTerrain({source:'dem',exaggeration:1});sharp();map.setCenterClampedToGround(true);paint();map.addLayer(windLayer);map.addLayer(wingLayer);map.setPaintProperty('lift','raster-opacity',0);if(from&&byId[from[1]]){const w=want;open(+from[1]);want=WX[cur.id]?.days?null:w;$('pv').hidden=false;$('pv').onclick=e=>{e.preventDefault();location.replace('./#'+(cur?.id??from[1])+'-'+(cur?day:from[2]||0))}}else card();
   load((ls('pv.fav',null)||[208,209,202,210,212,196]).filter(i=>byId[i]))});
 map.on('moveend',()=>{if(flying||map.getZoom()<8)return;const b=map.getBounds(),c=map.getCenter();
   load(SITES.filter(s=>b.contains([s.lng,s.lat])).sort((a,z)=>Math.hypot(a.lat-c.lat,a.lng-c.lng)-Math.hypot(z.lat-c.lat,z.lng-c.lng)).slice(0,20).map(s=>s.id))});
@@ -168,18 +171,20 @@ function sharp(){map.setVerticalFieldOfView(FOV);map.setSourceTileLodParams(12,3
 let fN=0,fT=0,fL=0;
 function pace(t){const d=t-fL;fL=t;if(d>250||d<=0)return;fN++;fT+=d;if(fN<90)return;const avg=fT/fN;fN=fT=0;
   if(avg>27&&q<2){q++;map.setPixelRatio(ratio());document.body.classList.add('lite');try{localStorage.setItem('pv3d.q',q)}catch{}}}
-let pin=null,orbit=false;
+let fixes=0,pin=null,orbit=false;
 const face=s=>{const a=arcs(s.orient);return a==='all'||!a?null:(a[0].s+a[0].sp/2)%360};
-function open(id){if(WX[id]?.err)delete WX[id];cur=byId[id];day=hour=tl=0;orbit=playing=false;$('q').value='';$('q').blur();$('res').textContent='';seed();
+function open(id){fixes=40;if(WX[id]?.err)delete WX[id];cur=byId[id];day=hour=tl=0;orbit=playing=false;$('q').value='';$('q').blur();$('res').textContent='';seed();
   pin?.remove();const el=document.createElement('div');el.className='pin';pin=new maplibregl.Marker({element:el,opacityWhenCovered:'1'}).setLngLat([cur.lng,cur.lat]).addTo(map);
   if(WX[id]?.days)firstDay();map.setFilter('ramps',['!=',['get','id'],id]);card();look();load([id]);field()}
-function look(ms=3500,z=14){const f=face(cur)??wx()?.dir??180;map.flyTo({center:[cur.lng,cur.lat],zoom:z,pitch:70,bearing:f+180+25,duration:ms,padding:{bottom:innerHeight*(small?.12:.3),top:0,left:0,right:0}})}
+/* rampa stă în partea de ecran rămasă liberă deasupra panoului */
+const pads=()=>{const h=$('card').offsetHeight+24;return{top:100,left:0,right:0,/* peste ~0,24 din ecran MapLibre 5.24.2 nu mai desenează terenul */bottom:Math.min(100+innerHeight*.42,h)}};
+function look(ms=3500,z=14){const f=face(cur)??wx()?.dir??180;map.flyTo({center:[cur.lng,cur.lat],zoom:z,pitch:70,bearing:f+180+25,duration:ms,padding:pads()})}
 /* ---- bara de timp ---- */
-let air3=true,kkOn=false,small=false;
+let air3=true,kkOn=false,small=innerHeight<950;
 const track=H=>'linear-gradient(90deg,'+H.map((o,i)=>{const c=COL[verdict(cur,o).l],n=H.length-1||1;return c+' '+Math.max(0,(i-.5)/n*100)+'%,'+c+' '+Math.min(100,(i+.5)/n*100)+'%'}).join(',')+')';
 function setT(v){tl=v;const h=Math.round(v),ch=h!==hour;hour=h;label();zone();if(ch){const x=wx(),p=verdict(cur,x),e=document.querySelector('#card .pill');if(e){e.textContent=WORD[p.l];e.style.setProperty('--c',COL[p.l])}pin?.getElement().style.setProperty('--c',COL[p.l])}}
 function label(){const x=wx();if(!x||!$('now'))return;const w=wxt(),m=Math.round(w.h*60/10)*10,v=verdict(cur,x);
-  $('now').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+  $('now').textContent=new Date(WX[cur.id].days[day][0]+'T12:00').toLocaleDateString('ro-RO',{weekday:'short'})+' '+Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
   $('why').textContent='Vânt din '+compass(w.dir)+', '+Math.round(w.spd)+' km/h, rafale '+Math.round(w.gust)+'. '+v.t[0].toUpperCase()+v.t.slice(1)+'.';const W=vara(w),ws=wstar(W);$('term').textContent=(vz?'Exemplu, nu prognoza: termică ':'Termică ')+tword(ws)+(ws<.5?': soarele nu încălzește destul la ora asta.':', urcări de cam '+(ws*.9).toFixed(1).replace('.',',')+' m/s, până la '+Math.round(plaf(W)/50)*50+' m peste sol.')}
 let pl=0;setInterval(()=>{const t=performance.now(),d=Math.min(.3,(t-pl)/1e3);pl=t;if(!playing||flying||!cur)return;const n=hours().length-1;if(tl>=n){playing=false;$('play')&&($('play').textContent='►');return}
   setT(Math.min(n,tl+d*.7));if($('t'))$('t').value=tl},60);
@@ -198,7 +203,7 @@ function card(){const c=$('card');
     $('vzb').onclick=()=>{vz=!vz;if(vz){air3=true;small=true;look(1800,12.9)}seed();zone();card()};
     if($('kkb'))$('kkb').onclick=()=>{kkOn=!kkOn;if(kkOn){small=true;look(1800,12.6)}if(!map.getSource('kk')){map.addSource('kk',{type:'raster',tiles:[KK.replace('https://','kk7://')],scheme:'tms',tileSize:256,maxzoom:12,attribution:'Termice: <a href="https://thermal.kk7.ch">thermal.kk7.ch</a>, CC BY-NC-SA 4.0'});map.addLayer({id:'kk',type:'raster',source:'kk',paint:{'raster-opacity':.85}},'ramps')}map.setLayoutProperty('kk','visibility',kkOn?'visible':'none');card()};
     $('air').onclick=()=>{air3=!air3;zone();card()};label()}
-  c.classList.toggle('small',small);$('fold').onclick=()=>{small=!small;card()};$('fly').onclick=takeoff;$('orb').onclick=()=>{orbit=!orbit;card();map.triggerRepaint()};
+  c.classList.toggle('small',small);$('fold').onclick=()=>{small=!small;card();map.easeTo({padding:pads(),duration:500})};$('fly').onclick=takeoff;$('orb').onclick=()=>{orbit=!orbit;card();map.triggerRepaint()};
   $('back').onclick=()=>{orbit=playing=false;cur=null;zone();pin?.remove();map.setFilter('ramps',null);card();map.flyTo({center:[25,45.75],zoom:6,pitch:0,bearing:0,duration:2500,padding:{top:0,bottom:0,left:0,right:0}})}}
 const strip=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('q').oninput=()=>{const q=strip($('q').value.trim());$('res').innerHTML=q.length<2?'':SITES.filter(s=>strip(s.name).includes(q)).slice(0,12).map(s=>'<button data-id="'+s.id+'">'+esc(s.name)+'<small>'+(s.orient?'orientare '+esc(ro(s.orient)):'orientare de confirmat')+'</small></button>').join('')||(q.length<2?'':'<button disabled>Nicio rampă găsită</button>')};
@@ -406,7 +411,9 @@ const KEY={ArrowLeft:['L'],ArrowRight:['R'],ArrowDown:['L','R']};addEventListene
 $('end').onclick=()=>finish(true);
 document.addEventListener('visibilitychange',()=>{last=0});
 /* harta se redesenează continuu, așa că reașez reperul pe relief după ce se încarcă altitudinile */
-setInterval(()=>{if(pin&&cur&&!flying)pin.setLngLat([cur.lng,cur.lat])},300);
+setInterval(()=>{if(!pin||!cur||flying)return;pin.setLngLat([cur.lng,cur.lat]);
+  /* dacă harta a zburat aici înainte să se încarce relieful, centrul rămâne la altitudine greșită: îl ridic la sol */
+  if(fixes>0&&!map.isMoving()){const c=map.getCenter(),e=elev(c.lng,c.lat);if(e!=null&&Math.abs(map.getCenterElevation()-e)>25){fixes--;map.jumpTo({center:c,elevation:e})}}},300);
 (function spin(){if(orbit&&!flying&&!map.isMoving())map.jumpTo({bearing:map.getBearing()+.12});requestAnimationFrame(spin)})();
 }
 </script>
